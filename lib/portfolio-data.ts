@@ -11,6 +11,11 @@ export type ProjectMetrics = {
   note: string
 }
 
+export type ProjectClip = {
+  src: string
+  label: string
+}
+
 export type Project = {
   number: string
   slug: string
@@ -27,6 +32,8 @@ export type Project = {
   lead: string[]
   study: ProjectStudy
   metrics?: ProjectMetrics
+  tables?: ProjectMetrics[]
+  clips?: ProjectClip[]
 }
 
 export type Experience = {
@@ -95,28 +102,63 @@ export const portfolio = {
     },
     {
       number: '02', slug: 'quant-aware-action-chunking', title: 'Quant-Aware Speculative Action Chunking', category: 'Robotics / VLA / ML Optimization',
-      tagline: 'Make a point-cloud diffusion policy fast enough to keep its success rate.',
-      summary: 'Optimized point-cloud diffusion-policy inference using overlap chunking and INT8 quantization.',
+      tagline: 'Keep the hand moving across the chunk boundary, then make the policy cheap enough to run.',
+      summary: 'Overlap chunking, a learned chunk size, and INT8 TensorRT on a point-cloud diffusion policy.',
       outcome: '5.58× INT8 speedup', tags: ['Diffusion Policies', 'INT8', 'Point Clouds', 'Robotics'], visual: 'robotics',
       href: 'https://github.com/sherinechally/3D-Diffusion-Policy_CS269',
-      details: ['Latency reduced from 243 ms to 171 ms.', 'Overlap chunking improved success rate from 0.75 to 0.85.', 'INT8 quantization delivered a 5.58× speedup.'],
+      details: ['Overlap chunking cut FP32 latency from 243.8 ms to 171.5 ms and raised success from 0.75 to 0.85.', 'A learned chunk size cut denoising steps by 62.6% on Adroit Hammer in full precision.', 'Overlap with INT8 TensorRT reached 30.7 ms, a 5.58× speedup, at 0.70 success.'],
       lead: [
-        'I was optimizing a diffusion policy that reads a point cloud. It can decide a good action and still be too slow to execute it, so I treated that latency as the product problem, not a later optimization pass.',
-        'I kept the policy a point-cloud diffusion model. What I changed is how the next chunk of actions is proposed, and how cheaply the network can run while it does.',
+        'I was working on DP3, a point-cloud diffusion policy for dexterous manipulation. It can solve the task and still be too slow to deploy. Every query runs a point-cloud encoder and ten DDIM steps, and at each chunk boundary the hand waits for the next pass.',
+        'I changed three things. Overlap chunking carries two committed actions into the next denoising pass, so the hand does not freeze. A small head chooses a chunk of 8 or 15 steps. INT8 TensorRT is what makes the forward pass fast enough to ship.',
+      ],
+      clips: [
+        { src: '/projects/quant-aware/baseline.mp4', label: 'Baseline' },
+        { src: '/projects/quant-aware/overlap.mp4', label: 'Overlap' },
+        { src: '/projects/quant-aware/dynamic-chunk.mp4', label: 'Dynamic chunking' },
       ],
       study: {
         idea: [
-          'Closed-loop control does not reward a perfect action that arrives late. Diffusion policies are expressive on point clouds and expensive at inference. Waiting for one chunk to finish before planning the next wastes the time the robot is already moving.',
-          'I overlap that work with speculative action chunking. The next chunk starts before the current one is done. Quantization is the other half: if the weights can run in INT8 without dropping the policy’s success, the same overlap gets cheaper.',
+          'The baseline predicts 16 steps, executes 8, throws the tail away, and cold-starts. That pause is worst during contact, hammering or grasping, when the policy needs to replan. A fixed horizon of 8 is also the wrong length in both directions: too short while the hand is moving through free space, too long once it touches the object.',
+          'I did not add a second draft model. Overlap is inpainting inside the same DDIM pass. I hold two actions I already committed fixed, and denoise the rest of the chunk around them. The dynamic head is a three-layer MLP on the visual and proprioceptive features. It picks 8 steps when the expert motion is changing fast and 15 when it is smooth. I trained that head jointly with the diffusion loss, with the balance set at 0.1.',
         ],
         implementation: [
-          'Overlap chunking is the scheduling change I made. Latency of the control step fell from 243 ms to 171 ms, and the success rate rose from 0.75 to 0.85. The overlap was not only faster. It gave the policy a better action sequence than waiting for each chunk in series.',
-          'INT8 quantization is the numerical change. On its own it delivered a 5.58× speedup. My constraint was to take that speed without treating accuracy as optional. The chunking result is what shows the policy still completed the task, and completed it more often, after the inference path was shortened.',
+          'The backbone is a conditional 1D U-Net with FiLM, a PointNet encoder, and DDIM with 10 inference steps. On the first overlap cycle I execute the fresh actions and carry the last two forward. Later cycles pass those committed actions in and hold them fixed while the rest of the trajectory is denoised. Training with that inpainting keeps the fixed actions from being out of distribution at test time.',
+          'These are two different measurements, and I keep them separate. On the quantization benchmark, overlap alone moved FP32 latency from 243.8 ms to 171.5 ms and success from 0.75 to 0.85. On the full-precision scaling table, the original DP3 success on Adroit Hammer is 0.91. Overlap holds 0.85 at the same 13 policy calls and 130 denoising steps. Overlap plus the dynamic head reaches 1.00, drops the calls to 9.73, and cuts denoising steps from 130 to 48.65, a 62.6% reduction. MetaWorld stays at 1.00 success and drops from 250 denoising steps to 94.50, a 62.2% reduction. Overlap does not spend fewer denoising calls. It removes the freeze at the boundary. The dynamic head is what spends fewer calls.',
+          'FP16 did not help at batch size 1. It ran at about 0.83–0.89× the speed of FP32, and the overlap pass was slower than full precision, 193.6 ms against 171.5 ms. INT8 through TensorRT is the speedup. Baseline INT8 is 76.0 ms, 3.21×, at 0.70 success. Overlap plus INT8 is 30.7 ms, 5.58×, still at 0.70, and the engine is about 0.2 MB instead of 973 MB. Putting the dynamic head on INT8 reaches 5.22×, but success falls to 0.60. The head is the piece that needs the fine features integer rounding clips. The deployment I would ship is overlap with INT8, not the dynamic head on top of it.',
         ],
         thoughts: [
-          'A speedup that lowers the success rate is the wrong trade. Here the two moves point the same direction: overlap chunking improved the task outcome while cutting latency, and INT8 carried the larger compute reduction. I would keep them as separate claims. One is about when the next action is computed. The other is about the precision of the network that computes it.',
+          'The three clips are the Adroit Hammer hand under the baseline execute-and-forget loop, overlap, and dynamic chunking. The baseline has to stop when a chunk ends. Overlap is there to keep the motion continuous. Dynamic chunking is there to spend the denoising budget on contact and coast through the easy motion.',
+          'I would not quote one success rate for the whole project. Full precision and the quantization benchmark are different runs, and INT8 does not get the dynamic head for free. The number I trust for deployment is 30.7 ms at 0.70 success. The number I trust for the algorithm is the full-precision head: fewer denoising steps, and a higher success rate on Adroit Hammer.',
         ],
       },
+      tables: [
+        {
+          caption: 'Full precision. Policy calls and denoising steps per episode. Overlap alone does not reduce the call count.',
+          columns: ['Task', 'Strategy', 'Success', 'Policy calls', 'Denoising steps', 'Reduction'],
+          rows: [
+            ['Adroit Hammer', 'Original DP3', '0.91', '13.00', '130.00', '—'],
+            ['Adroit Hammer', 'Overlap', '0.85', '13.00', '130.00', '0%'],
+            ['Adroit Hammer', 'Overlap + dynamic', '1.00', '9.73', '48.65', '62.6%'],
+            ['MetaWorld', 'Original DP3', '1.00', '25.00', '250.00', '—'],
+            ['MetaWorld', 'Overlap', '1.00', '25.00', '250.00', '0%'],
+            ['MetaWorld', 'Overlap + dynamic', '1.00', '18.90', '94.50', '62.2%'],
+          ],
+          note: 'This table is the FP32 scaling run. The 0.75 to 0.85 success change lives in the quantization benchmark below, not in this table.',
+        },
+        {
+          caption: 'Quantization benchmark. Latency is per query. Speedup is against FP32 for that execution mode.',
+          columns: ['Config', 'Latency', 'Success', 'Speedup'],
+          rows: [
+            ['FP32 baseline', '243.8 ms', '0.75', '1×'],
+            ['FP32 overlap', '171.5 ms', '0.85', '—'],
+            ['FP16 overlap', '193.6 ms', '—', '0.83–0.89×'],
+            ['INT8 baseline', '76.0 ms', '0.70', '3.21×'],
+            ['INT8 overlap', '30.7 ms', '0.70', '5.58×'],
+            ['INT8 overlap + dynamic', '—', '0.60', '5.22×'],
+          ],
+          note: 'FP16 is slower than FP32 at batch size 1. INT8 memory drops from about 973 MB to 0.2 MB. I did not have a latency for the INT8 dynamic row, so that cell stays blank.',
+        },
+      ],
     },
     {
       number: '03', slug: 'agentic-ai-governance', title: 'Agentic AI Governance Layer', category: 'AI Safety / Agentic Systems / Security',
