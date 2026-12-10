@@ -22,6 +22,12 @@ export type ProjectShot = {
   alt: string
 }
 
+export type ProjectPreview = {
+  src: string
+  alt: string
+  fit?: 'cover' | 'contain'
+}
+
 export type Project = {
   number: string
   slug: string
@@ -41,6 +47,7 @@ export type Project = {
   tables?: ProjectMetrics[]
   clips?: ProjectClip[]
   shots?: ProjectShot[]
+  previews?: ProjectPreview[]
 }
 
 export type Experience = {
@@ -75,6 +82,11 @@ export const portfolio = {
       outcome: '3× Hit Rate@1', tags: ['RAG', 'SPLADE', 'NLP', 'Qdrant'], visual: 'rag',
       href: 'https://github.com/sherinechally/ReflectiveHybridRAGforRecommendation',
       details: ['Improved Hit Rate@1 from 12.5% to 37.5% on the Agent Society Goodreads benchmark.', 'Combined dense and sparse retrieval, then added a sidecar reflection layer so the model reasons from a taste profile instead of raw logs alone.'],
+      previews: [
+        { src: '/projects/rag/architecture.jpg', alt: 'System architecture slide: memory, reflection, and reasoning.', fit: 'contain' },
+        { src: '/projects/rag/sidecar.jpg', alt: 'Sidecar reflection memory workflow.', fit: 'contain' },
+        { src: '/projects/rag/results.jpg', alt: 'Hit Rate results for the baseline, raw retrieval, and the reflective agent.', fit: 'contain' },
+      ],
       lead: [
         'I built a recommendation agent that keeps two memories: the raw record of what someone read, and a short account of why. Most LLM recommenders only have the first. Every request makes the model rebuild a person’s taste from a noisy list of ratings and reviews.',
         'I built it for the Agent Society Challenge on a Goodreads young-adult subset. The task is to rank 20 candidate books, one of which the reader would actually want, and measure whether that book lands at the top.',
@@ -122,6 +134,11 @@ export const portfolio = {
         { src: '/projects/quant-aware/baseline.mp4', label: 'Baseline' },
         { src: '/projects/quant-aware/overlap.mp4', label: 'Overlap' },
         { src: '/projects/quant-aware/dynamic-chunk.mp4', label: 'Dynamic chunking' },
+      ],
+      previews: [
+        { src: '/projects/quant-aware/baseline.jpg', alt: 'Baseline hammer rollout.', fit: 'contain' },
+        { src: '/projects/quant-aware/overlap.jpg', alt: 'Overlap chunking hammer rollout.', fit: 'contain' },
+        { src: '/projects/quant-aware/dynamic.jpg', alt: 'Dynamic chunking hammer rollout.', fit: 'contain' },
       ],
       study: {
         idea: [

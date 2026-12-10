@@ -28,6 +28,16 @@ function Mark({ className = '' }: { className?: string }) {
   return <span aria-hidden="true" className={`crop-marks ${className}`}><i /><i /><i /><i /></span>
 }
 
+function ProjectMedia({ project }: { project: (typeof portfolio.projects)[number] }) {
+  const frames = project.previews ?? project.shots
+  if (!frames?.length) return <ProjectDiagram kind={project.visual} />
+  return (
+    <div className={`project-preview${project.visual === 'robotics' ? ' is-dark' : ''}`} style={{ gridTemplateColumns: `repeat(${frames.length}, minmax(0, 1fr))` }} aria-hidden="true">
+      {frames.map((frame) => <img key={frame.src} src={frame.src} alt="" className={'fit' in frame && frame.fit === 'contain' ? 'fit-contain' : undefined} />)}
+    </div>
+  )
+}
+
 function ProjectDiagram({ kind }: { kind: (typeof portfolio.projects)[number]['visual'] }) {
   const diagrams: Record<typeof kind, { top: string; bottom: string; mark: string }> = {
     rag: { top: 'DENSE RETRIEVAL', bottom: 'SPLADE / REFLECTION', mark: '3×' },
@@ -206,7 +216,7 @@ export default function OverprintSwarmTemplate() {
         <i className="section-rule" aria-hidden="true" /><SectionHeading index="02" label="SELECTED WORK" title="From Ideas to Systems." id="projects-title" />
         <div className="project-controls"><p>{['One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight'][portfolio.projects.length - 1] ?? portfolio.projects.length} {portfolio.projects.length === 1 ? 'study' : 'studies'} in building useful, dependable technology.</p><button className="filter-reset" onClick={() => setFilter(null)} disabled={!filter}>{filter ? `Clear filter · ${filter}` : 'FILTER BY TECHNOLOGY ↓'}</button></div>
         <div className="project-grid">{visibleProjects.map((project, index) => <article key={project.number} className={`project-card card-${project.visual}`} data-assemble data-tilt={index % 2 ? 3 : -2}>
-          <div className="card-topline"><span>PROJECT {project.number}</span><span>{project.category}</span></div><ProjectDiagram kind={project.visual} />
+          <div className="card-topline"><span>PROJECT {project.number}</span><span>{project.category}</span></div><ProjectMedia project={project} />
           <div className="card-actions"><button className="card-menu-trigger" aria-label={`More actions for ${project.title}`} aria-expanded={activeMenu === project.number} aria-controls={`project-menu-${project.number}`} onClick={() => setActiveMenu((current) => current === project.number ? null : project.number)}><Ellipsis size={18} /></button>{activeMenu === project.number && <div className="card-context-menu" id={`project-menu-${project.number}`} role="group" aria-label={`Actions for ${project.title}`} onKeyDown={(event) => { if (event.key === 'Escape') setActiveMenu(null) }}><Link href={`/projects/${project.slug}`} onClick={() => setActiveMenu(null)}>Read the study <ArrowRight size={12} /></Link>{project.href ? <a href={project.href} target="_blank" rel="noreferrer">Open repository <ArrowUpRight size={12} /></a> : <span>No public repository</span>}<button onClick={() => setActiveMenu(null)}>Close menu</button></div>}</div>
           <div className="project-content"><div className="project-title-row"><h3>{project.title}</h3>{project.organization && <span className="organization-stamp">{project.organization}</span>}</div><span className="project-stamp" aria-hidden="true">FIELD NOTE / {project.number}</span><p className="project-summary">{project.summary}</p><p className="project-outcome">{project.outcome}</p>
             <div className="tag-list" aria-label={`Filter projects by a technology in ${project.title}`}>{project.tags.map((tag) => <button key={tag} onClick={() => setFilter((current) => current === tag ? null : tag)} aria-pressed={filter === tag} className="tech-tag">{tag}</button>)}</div>
