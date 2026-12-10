@@ -27,7 +27,7 @@ export type Project = {
   tags: string[]
   organization?: string
   href?: string
-  visual: 'rag' | 'robotics' | 'governance' | 'incidents' | 'distributed' | 'mtls'
+  visual: 'rag' | 'robotics' | 'governance' | 'incidents'
   details: string[]
   lead: string[]
   study: ProjectStudy
@@ -205,54 +205,6 @@ export const portfolio = {
         ],
         thoughts: [
           'The part I would defend is the taxonomy, not the chart library. A visualization of the wrong categories still leaves a teacher translating adult AI news into a teenage classroom. Starting from youth impact makes the rest of the dashboard easier to trust, because the first question is already the one the lesson needs.',
-        ],
-      },
-    },
-    {
-      number: '05', slug: 'legacy-systems-modernization', title: 'Legacy Systems Modernization', category: 'Distributed Systems / Backend Engineering',
-      tagline: 'Mainframe jobs and file feeds, moved onto APIs and queues.',
-      summary: 'Moved legacy mainframe workloads and input feeds into a scalable distributed architecture.',
-      outcome: '30+ jobs · 24 input feeds', tags: ['Java', 'APIs', 'Message Queues', 'Distributed Systems'], organization: 'Morgan Stanley', visual: 'distributed',
-      details: ['Migrated more than 30 legacy mainframe jobs and 24 input feeds.', 'Used APIs and message queues to enable scalable Prime Brokerage functionality, measured by Liquidity Coverage Ratio (LCR).'],
-      lead: [
-        'At Morgan Stanley, the Prime Brokerage work I was moving was still arriving as mainframe jobs and input feeds. The business measure on the other side was Liquidity Coverage Ratio. I had to carry that function, not just relocate the files.',
-        'I worked on the path that replaced those jobs with APIs and message queues, so the same inputs could feed a distributed system instead of a single batch run.',
-      ],
-      study: {
-        idea: [
-          'A mainframe job that has run for years is a contract. Downstream teams expect a particular feed, at a particular time, with a particular meaning. Replacing it with a service only works if that contract survives the move.',
-          'The scale was my argument for queues. More than 30 jobs and 24 input feeds is too much coupling to keep as point-to-point file drops. An API accepts the work. A queue lets the consumers scale without each feed knowing who is listening.',
-        ],
-        implementation: [
-          'I migrated more than 30 legacy mainframe jobs and 24 input feeds. The new path is Java services behind APIs, with message queues between the feed and the Prime Brokerage functions that depend on it.',
-          'Liquidity Coverage Ratio is the business function those jobs were serving. The architecture had to keep that calculation supplied. The success condition was not a rewritten batch window. It was a distributed path that could take the same inputs and keep the downstream function running.',
-        ],
-        thoughts: [
-          'Modernization is easy to describe as a stack change and hard to finish as one. The decision that mattered was the boundary: APIs where a caller needs an answer, queues where a feed should not wait on every consumer. Thirty jobs is a count. The design is the part that lets the next feed join without another mainframe schedule.',
-        ],
-      },
-    },
-    {
-      number: '06', slug: 'secure-database-architecture', title: 'Secure Database Architecture', category: 'Cybersecurity / Backend Infrastructure',
-      tagline: 'Mutual TLS in place of Kerberos, on one internal PostgreSQL database.',
-      summary: 'Independently replaced Kerberos authentication with mutual TLS on an internal PostgreSQL database.',
-      outcome: 'Enterprise secure-transmission compliance', tags: ['PostgreSQL', 'mTLS', 'Security', 'Infrastructure'], organization: 'Morgan Stanley', visual: 'mtls',
-      details: ['Replaced Kerberos with mutual TLS (mTLS) on an internal PostgreSQL database.', 'Met enterprise secure-transmission compliance requirements.'],
-      lead: [
-        'An internal PostgreSQL database was still authenticating with Kerberos. The requirement in front of it was enterprise secure transmission. I replaced that authentication path with mutual TLS.',
-        'I scoped it to one database and the clients that talk to it. The work was the cutover, so those clients could prove who they were with certificates, and so the connection itself met the bar.',
-      ],
-      study: {
-        idea: [
-          'Kerberos had been the identity system for this database. The compliance requirement was no longer satisfied by that path. Mutual TLS asks both sides of the connection to present a certificate, which is a different operational problem than rotating a ticket: every client has to be issued a certificate, and the server has to refuse a connection that does not present one.',
-          'I owned the change. A database migration of this kind fails quietly if one client is left on the old path, so the design had to make the new requirement the only way in.',
-        ],
-        implementation: [
-          'The database is internal PostgreSQL. I replaced Kerberos authentication with mutual TLS. Clients authenticate with certificates, and the connection between client and database is the secured channel the requirement describes.',
-          'The outcome is the compliance result: the database met the enterprise standard for secure transmission. There is no public repository. The system stays inside Morgan Stanley.',
-        ],
-        thoughts: [
-          'The interesting part is not the acronym. It is that authentication and the transport had to change together, and that I could do it independently without leaving a second, weaker door open. A certificate check that coexists with the old Kerberos path is not the control. The control is the path the database actually accepts.',
         ],
       },
     },

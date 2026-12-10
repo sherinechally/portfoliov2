@@ -34,8 +34,6 @@ function ProjectDiagram({ kind }: { kind: (typeof portfolio.projects)[number]['v
     robotics: { top: 'OBSERVE → CHUNK', bottom: 'QUANTIZE / EXECUTE', mark: '5.58×' },
     governance: { top: 'AGENT 01 · 02 · 03 · 04', bottom: 'VERIFY / APPROVE', mark: '20/20' },
     incidents: { top: 'YOUTH IMPACT / REGION', bottom: 'RISK / SAFEGUARDS', mark: 'AI' },
-    distributed: { top: 'MAINFRAME', bottom: 'API → QUEUE → SERVICES', mark: '30+' },
-    mtls: { top: 'CLIENT CERTIFICATE', bottom: 'mTLS / POSTGRESQL', mark: 'TLS' },
   }
   const data = diagrams[kind]
   return (
@@ -206,7 +204,7 @@ export default function OverprintSwarmTemplate() {
 
       <section className="portfolio-section projects-section" id="projects" aria-labelledby="projects-title">
         <i className="section-rule" aria-hidden="true" /><SectionHeading index="02" label="SELECTED WORK" title="From Ideas to Systems." id="projects-title" />
-        <div className="project-controls"><p>Six studies in building useful, dependable technology.</p><button className="filter-reset" onClick={() => setFilter(null)} disabled={!filter}>{filter ? `Clear filter · ${filter}` : 'FILTER BY TECHNOLOGY ↓'}</button></div>
+        <div className="project-controls"><p>{['One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight'][portfolio.projects.length - 1] ?? portfolio.projects.length} {portfolio.projects.length === 1 ? 'study' : 'studies'} in building useful, dependable technology.</p><button className="filter-reset" onClick={() => setFilter(null)} disabled={!filter}>{filter ? `Clear filter · ${filter}` : 'FILTER BY TECHNOLOGY ↓'}</button></div>
         <div className="project-grid">{visibleProjects.map((project, index) => <article key={project.number} className={`project-card card-${project.visual}`} data-assemble data-tilt={index % 2 ? 3 : -2}>
           <div className="card-topline"><span>PROJECT {project.number}</span><span>{project.category}</span></div><ProjectDiagram kind={project.visual} />
           <div className="card-actions"><button className="card-menu-trigger" aria-label={`More actions for ${project.title}`} aria-expanded={activeMenu === project.number} aria-controls={`project-menu-${project.number}`} onClick={() => setActiveMenu((current) => current === project.number ? null : project.number)}><Ellipsis size={18} /></button>{activeMenu === project.number && <div className="card-context-menu" id={`project-menu-${project.number}`} role="group" aria-label={`Actions for ${project.title}`} onKeyDown={(event) => { if (event.key === 'Escape') setActiveMenu(null) }}><Link href={`/projects/${project.slug}`} onClick={() => setActiveMenu(null)}>Read the study <ArrowRight size={12} /></Link>{project.href ? <a href={project.href} target="_blank" rel="noreferrer">Open repository <ArrowUpRight size={12} /></a> : <span>No public repository</span>}<button onClick={() => setActiveMenu(null)}>Close menu</button></div>}</div>
