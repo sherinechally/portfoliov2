@@ -21,7 +21,6 @@ export type Project = {
   outcome: string
   tags: string[]
   organization?: string
-  with?: string
   href?: string
   visual: 'rag' | 'robotics' | 'governance' | 'incidents' | 'distributed' | 'mtls'
   details: string[]
@@ -60,22 +59,21 @@ export const portfolio = {
       tagline: 'Bridging behavioural retrieval with a memory of what the user actually likes.',
       summary: 'A hybrid Dense + SPLADE retrieval architecture with a reflection layer for recommendation.',
       outcome: '3× Hit Rate@1', tags: ['RAG', 'SPLADE', 'NLP', 'Qdrant'], visual: 'rag',
-      with: 'Bingbing Ma, Maitreyi Pareek, and Connie Lin',
       href: 'https://github.com/sherinechally/ReflectiveHybridRAGforRecommendation',
       details: ['Improved Hit Rate@1 from 12.5% to 37.5% on the Agent Society Goodreads benchmark.', 'Combined dense and sparse retrieval, then added a sidecar reflection layer so the model reasons from a taste profile instead of raw logs alone.'],
       lead: [
-        'Reflective Hybrid RAG is a recommendation agent that keeps two memories: the raw record of what someone read, and a short account of why. Most LLM recommenders only have the first. Every request makes the model rebuild a person’s taste from a noisy list of ratings and reviews.',
-        'We built it for the Agent Society Challenge on a Goodreads young-adult subset. The task is to rank 20 candidate books, one of which the reader would actually want, and measure whether that book lands at the top.',
+        'I built a recommendation agent that keeps two memories: the raw record of what someone read, and a short account of why. Most LLM recommenders only have the first. Every request makes the model rebuild a person’s taste from a noisy list of ratings and reviews.',
+        'I built it for the Agent Society Challenge on a Goodreads young-adult subset. The task is to rank 20 candidate books, one of which the reader would actually want, and measure whether that book lands at the top.',
       ],
       study: {
         idea: [
           'Raw history is a bad prompt. “Rated this book five stars” does not say whether the reader wanted the magic, the coming-of-age story, or the particular author. A model that re-infers that from scratch on every call drifts toward the latest interaction, or toward whatever is generically popular.',
-          'The split we wanted was facts versus wisdom. Facts are the reviews. Wisdom is a taste profile written offline: slow-burn science fiction rather than action-heavy fantasy, optimistic adventure rather than a cynical deconstruction of the same setting. Dense retrieval finds thematic neighbors. Sparse retrieval keeps the specific words, authors, and sub-genres that dense search smooths away. Neither list is the recommendation. They are the evidence a reasoning step can use.',
+          'The split I wanted was facts versus wisdom. Facts are the reviews. Wisdom is a taste profile written offline: slow-burn science fiction rather than action-heavy fantasy, optimistic adventure rather than a cynical deconstruction of the same setting. Dense retrieval finds thematic neighbors. Sparse retrieval keeps the specific words, authors, and sub-genres that dense search smooths away. Neither list is the recommendation. They are the evidence a reasoning step can use.',
         ],
         implementation: [
-          'Reviews and item metadata sit in Qdrant. Dense vectors are Gemini text-embedding-004, 768 dimensions, so “space opera” can meet “galactic war.” Sparse vectors are SPLADE, so “vampire” or a named author still counts as itself. Reciprocal Rank Fusion merges the two ranked lists. The retrieved context has to be both conceptually close and lexically specific.',
-          'The sidecar is the part that is new. A background pass reads the raw review history and asks Gemini to write a taste profile: traits, deal-breakers, and aesthetic preferences. That profile lives in a second Qdrant collection. The raw index stays a log. At inference the agent retrieves both, then a chain-of-thought pass scores the candidates against the evidence and the profile together. The profile is a cheat sheet. It is not a replacement for the reviews.',
-          'We compared three agents. The baseline is the challenge’s standard recommender: an LLM prompt and no retrieval. Hybrid V1 retrieves raw logs only. Hybrid V2 retrieves the logs and the sidecar profile. On the reported table, Hit Rate@1 moved from 12.50% to 25.00% to 37.50%. Hit Rate@5 moved from 25.00% to 50.00% to 62.50%, and Hit Rate@10 from 37.50% to 62.50% to 87.50%. Ranking quality did not follow the same line. NDCG@10 was 27.08% for the baseline, 22.36% for raw retrieval, and 28.61% once reflection was added. MRR followed the same dip and recovery: 23.79%, 22.68%, 25.80%. Raw logs found the right book more often and ranked the list worse. The profile is what put the right book higher.',
+          'I keep reviews and item metadata in Qdrant. Dense vectors are Gemini text-embedding-004, 768 dimensions, so “space opera” can meet “galactic war.” Sparse vectors are SPLADE, so “vampire” or a named author still counts as itself. Reciprocal Rank Fusion merges the two ranked lists. The retrieved context has to be both conceptually close and lexically specific.',
+          'The sidecar is the part I added. A background pass reads the raw review history and asks Gemini to write a taste profile: traits, deal-breakers, and aesthetic preferences. That profile lives in a second Qdrant collection. The raw index stays a log. At inference the agent retrieves both, then a chain-of-thought pass scores the candidates against the evidence and the profile together. The profile is a cheat sheet. It is not a replacement for the reviews.',
+          'I compared three agents. The baseline is the challenge’s standard recommender: an LLM prompt and no retrieval. Hybrid V1 retrieves raw logs only. Hybrid V2 retrieves the logs and the sidecar profile. On the reported table, Hit Rate@1 moved from 12.50% to 25.00% to 37.50%. Hit Rate@5 moved from 25.00% to 50.00% to 62.50%, and Hit Rate@10 from 37.50% to 62.50% to 87.50%. Ranking quality did not follow the same line. NDCG@10 was 27.08% for the baseline, 22.36% for raw retrieval, and 28.61% once reflection was added. MRR followed the same dip and recovery: 23.79%, 22.68%, 25.80%. Raw logs found the right book more often and ranked the list worse. The profile is what put the right book higher.',
         ],
         thoughts: [
           'The failure mode that convinced me is a semantic trap. A reader of Harry Potter and Percy Jackson looks, to raw retrieval, a lot like a reader of The Magicians. The shared words are magic, school, and wizards. V1 ranks the dark deconstruction highly. The sidecar had already written that this reader wants optimistic, hero-centric stories and dislikes cynical deconstructions, so V2 can say the tone is wrong and downrank the near neighbor. Hybrid search supplied the recall. Reflection supplied the precision.',
@@ -103,17 +101,17 @@ export const portfolio = {
       href: 'https://github.com/sherinechally/3D-Diffusion-Policy_CS269',
       details: ['Latency reduced from 243 ms to 171 ms.', 'Overlap chunking improved success rate from 0.75 to 0.85.', 'INT8 quantization delivered a 5.58× speedup.'],
       lead: [
-        'A diffusion policy that reads a point cloud can decide a good action and still be too slow to execute it. This project treats that latency as the product problem, not a later optimization pass.',
-        'The policy stays a point-cloud diffusion model. The change is how the next chunk of actions is proposed, and how cheaply the network can run while it does.',
+        'I was optimizing a diffusion policy that reads a point cloud. It can decide a good action and still be too slow to execute it, so I treated that latency as the product problem, not a later optimization pass.',
+        'I kept the policy a point-cloud diffusion model. What I changed is how the next chunk of actions is proposed, and how cheaply the network can run while it does.',
       ],
       study: {
         idea: [
           'Closed-loop control does not reward a perfect action that arrives late. Diffusion policies are expressive on point clouds and expensive at inference. Waiting for one chunk to finish before planning the next wastes the time the robot is already moving.',
-          'Speculative action chunking overlaps that work. The next chunk starts before the current one is done. Quantization is the other half: if the weights can run in INT8 without dropping the policy’s success, the same overlap gets cheaper.',
+          'I overlap that work with speculative action chunking. The next chunk starts before the current one is done. Quantization is the other half: if the weights can run in INT8 without dropping the policy’s success, the same overlap gets cheaper.',
         ],
         implementation: [
-          'Overlap chunking is the scheduling change. The measured latency of the control step fell from 243 ms to 171 ms, and the success rate rose from 0.75 to 0.85. The overlap was not only faster. It gave the policy a better action sequence than waiting for each chunk in series.',
-          'INT8 quantization is the numerical change. On its own it delivered a 5.58× speedup. The constraint was to take that speed without treating accuracy as optional. The chunking result is what shows the policy still completed the task, and completed it more often, after the inference path was shortened.',
+          'Overlap chunking is the scheduling change I made. Latency of the control step fell from 243 ms to 171 ms, and the success rate rose from 0.75 to 0.85. The overlap was not only faster. It gave the policy a better action sequence than waiting for each chunk in series.',
+          'INT8 quantization is the numerical change. On its own it delivered a 5.58× speedup. My constraint was to take that speed without treating accuracy as optional. The chunking result is what shows the policy still completed the task, and completed it more often, after the inference path was shortened.',
         ],
         thoughts: [
           'A speedup that lowers the success rate is the wrong trade. Here the two moves point the same direction: overlap chunking improved the task outcome while cutting latency, and INT8 carried the larger compute reduction. I would keep them as separate claims. One is about when the next action is computed. The other is about the precision of the network that computes it.',
@@ -127,13 +125,13 @@ export const portfolio = {
       outcome: '20/20 benchmark cases passed', tags: ['LangGraph', 'OWASP', 'AI Safety', 'Human Approval'], organization: 'iDox AI', visual: 'governance',
       details: ['Enforced four OWASP agentic-AI controls at every handoff.', 'Implemented token-gated human approval for financial transactions.', 'Designed and evaluated a four-agent LangGraph pipeline.'],
       lead: [
-        'A pipeline of agents is only as governed as its handoffs. Checking the final answer misses the step where one agent handed another a tool, a document, or a transaction.',
+        'I treated the handoffs as the thing that had to be governed. Checking the final answer misses the step where one agent handed another a tool, a document, or a transaction.',
         'At iDox AI I designed that layer for a four-agent LangGraph pipeline and evaluated it against a fixed benchmark.',
       ],
       study: {
         idea: [
           'The failure I was designing against is a clean final message built on an unchecked hop. If four agents divide a task, each boundary is a place to drop a control: what the next agent is allowed to see, which tool it may call, and whether a financial action can proceed at all.',
-          'Human approval had to be a gate, not a log line. A token the system cannot mint for itself is what makes “a person approved this” mean something at the moment money would move.',
+          'I needed human approval to be a gate, not a log line. A token the system cannot mint for itself is what makes “a person approved this” mean something at the moment money would move.',
         ],
         implementation: [
           'The pipeline is four LangGraph agents. At every handoff the layer enforces four OWASP controls for agentic systems. Those checks travel with the work instead of sitting in a review after the run.',
@@ -151,7 +149,7 @@ export const portfolio = {
       outcome: 'Youth-centered incident taxonomy', tags: ['Python', 'React', 'Responsible AI', 'Data Visualization'], organization: 'Youth for Responsible AI (Y4RAI)', visual: 'incidents',
       details: ['Categorized incidents by youth impact, risk area, region, and policy safeguard.', 'Built for the Tooling Track to support responsible AI education.'],
       lead: [
-        'The AI Incident Tracker is a dashboard for the AI Literacy Kit. The audience is teachers of teenagers aged 13 to 18, and the incidents are organized around how those students are affected.',
+        'I built the AI Incident Tracker as a dashboard for the AI Literacy Kit. The audience is teachers of teenagers aged 13 to 18, and I organized the incidents around how those students are affected.',
         'I built it on the Tooling Track at Youth for Responsible AI. The interface is the taxonomy. If a teacher cannot sort an incident by youth impact, the tracker is just another list of headlines.',
       ],
       study: {
@@ -160,8 +158,8 @@ export const portfolio = {
           'Those four cuts — youth impact, risk area, region, and policy safeguard — are the product. The dashboard exists so a lesson can start from one of them instead of from a scrolling feed.',
         ],
         implementation: [
-          'The tracker is a Python and React dashboard. Each incident is categorized on youth impact, risk area, region, and policy safeguard, and the views are there so a teacher can filter to the slice they want to teach.',
-          'It sits inside the AI Literacy Kit for ages 13–18. The Tooling Track brief was to support that education, not to publish a general-purpose incident database. The categories are written for that room.',
+          'I built the tracker as a Python and React dashboard. Each incident is categorized on youth impact, risk area, region, and policy safeguard, and the views are there so a teacher can filter to the slice they want to teach.',
+          'It sits inside the AI Literacy Kit for ages 13–18. The Tooling Track brief was to support that education, not to publish a general-purpose incident database. I wrote the categories for that room.',
         ],
         thoughts: [
           'The part I would defend is the taxonomy, not the chart library. A visualization of the wrong categories still leaves a teacher translating adult AI news into a teenage classroom. Starting from youth impact makes the rest of the dashboard easier to trust, because the first question is already the one the lesson needs.',
@@ -175,16 +173,16 @@ export const portfolio = {
       outcome: '30+ jobs · 24 input feeds', tags: ['Java', 'APIs', 'Message Queues', 'Distributed Systems'], organization: 'Morgan Stanley', visual: 'distributed',
       details: ['Migrated more than 30 legacy mainframe jobs and 24 input feeds.', 'Used APIs and message queues to enable scalable Prime Brokerage functionality, measured by Liquidity Coverage Ratio (LCR).'],
       lead: [
-        'Prime Brokerage work at Morgan Stanley was still arriving as mainframe jobs and input feeds. The business measure on the other side was Liquidity Coverage Ratio. The migration had to carry that function, not just relocate the files.',
+        'At Morgan Stanley, the Prime Brokerage work I was moving was still arriving as mainframe jobs and input feeds. The business measure on the other side was Liquidity Coverage Ratio. I had to carry that function, not just relocate the files.',
         'I worked on the path that replaced those jobs with APIs and message queues, so the same inputs could feed a distributed system instead of a single batch run.',
       ],
       study: {
         idea: [
           'A mainframe job that has run for years is a contract. Downstream teams expect a particular feed, at a particular time, with a particular meaning. Replacing it with a service only works if that contract survives the move.',
-          'The scale was the argument for queues. More than 30 jobs and 24 input feeds is too much coupling to keep as point-to-point file drops. An API accepts the work. A queue lets the consumers scale without each feed knowing who is listening.',
+          'The scale was my argument for queues. More than 30 jobs and 24 input feeds is too much coupling to keep as point-to-point file drops. An API accepts the work. A queue lets the consumers scale without each feed knowing who is listening.',
         ],
         implementation: [
-          'The migration covered more than 30 legacy mainframe jobs and 24 input feeds. The new path is Java services behind APIs, with message queues between the feed and the Prime Brokerage functions that depend on it.',
+          'I migrated more than 30 legacy mainframe jobs and 24 input feeds. The new path is Java services behind APIs, with message queues between the feed and the Prime Brokerage functions that depend on it.',
           'Liquidity Coverage Ratio is the business function those jobs were serving. The architecture had to keep that calculation supplied. The success condition was not a rewritten batch window. It was a distributed path that could take the same inputs and keep the downstream function running.',
         ],
         thoughts: [
@@ -200,7 +198,7 @@ export const portfolio = {
       details: ['Replaced Kerberos with mutual TLS (mTLS) on an internal PostgreSQL database.', 'Met enterprise secure-transmission compliance requirements.'],
       lead: [
         'An internal PostgreSQL database was still authenticating with Kerberos. The requirement in front of it was enterprise secure transmission. I replaced that authentication path with mutual TLS.',
-        'The scope was one database and the clients that talk to it. The work was doing the cutover so those clients could prove who they were with certificates, and so the connection itself met the bar.',
+        'I scoped it to one database and the clients that talk to it. The work was the cutover, so those clients could prove who they were with certificates, and so the connection itself met the bar.',
       ],
       study: {
         idea: [

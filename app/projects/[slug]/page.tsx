@@ -52,7 +52,6 @@ export default async function ProjectPage({ params }: Props) {
         <div className="study-lead">
           {project.lead.map((paragraph) => <p key={paragraph}>{paragraph}</p>)}
         </div>
-        {project.with && <p className="study-with">With {project.with}.</p>}
         {project.organization && <p className="study-with">{project.organization}</p>}
         {sections.map(([heading, paragraphs]) => (
           <section className="study-section" key={heading} aria-labelledby={`${project.slug}-${heading}`}>
