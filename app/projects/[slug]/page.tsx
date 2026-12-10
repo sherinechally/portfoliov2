@@ -62,6 +62,18 @@ export default async function ProjectPage({ params }: Props) {
             ))}
           </div>
         )}
+        {project.shots && (
+          <div className="study-shots">
+            {project.shots.map((shot) => (
+              <figure key={shot.src}>
+                <div className="shot-frame">
+                  <img src={shot.src} alt={shot.alt} />
+                </div>
+                <figcaption>{shot.label}</figcaption>
+              </figure>
+            ))}
+          </div>
+        )}
         {project.organization && <p className="study-with">{project.organization}</p>}
         {sections.map(([heading, paragraphs]) => (
           <section className="study-section" key={heading} aria-labelledby={`${project.slug}-${heading}`}>

@@ -16,6 +16,12 @@ export type ProjectClip = {
   label: string
 }
 
+export type ProjectShot = {
+  src: string
+  label: string
+  alt: string
+}
+
 export type Project = {
   number: string
   slug: string
@@ -34,6 +40,7 @@ export type Project = {
   metrics?: ProjectMetrics
   tables?: ProjectMetrics[]
   clips?: ProjectClip[]
+  shots?: ProjectShot[]
 }
 
 export type Experience = {
@@ -193,6 +200,12 @@ export const portfolio = {
       lead: [
         'I built the AI Incident Tracker as a dashboard for the AI Literacy Kit. The audience is teachers of teenagers aged 13 to 18, and I organized the incidents around how those students are affected.',
         'I built it on the Tooling Track at Youth for Responsible AI. The interface is the taxonomy. If a teacher cannot sort an incident by youth impact, the tracker is just another list of headlines.',
+        'The screenshots are the public pages around that work: the Youth for Responsible AI site, the AI Safety Literacy Kit, and the blog.',
+      ],
+      shots: [
+        { src: '/projects/ai-incident/site.jpg', label: 'Youth for Responsible AI', alt: 'Youth for Responsible AI homepage, with a documented incident, the literacy kit, and the tooling track.' },
+        { src: '/projects/ai-incident/kit.jpg', label: 'AI Safety Literacy Kit', alt: 'AI Safety Literacy Kit page, with topic cards and the related incidents the kit draws on.' },
+        { src: '/projects/ai-incident/blog.jpg', label: 'Blog', alt: 'Youth for Responsible AI blog, with topic filters and explainers beside the incidents.' },
       ],
       study: {
         idea: [
