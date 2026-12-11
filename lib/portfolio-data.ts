@@ -20,6 +20,7 @@ export type ProjectShot = {
   src: string
   label: string
   alt: string
+  fit?: 'cover' | 'contain'
 }
 
 export type ProjectPreview = {
@@ -186,27 +187,57 @@ export const portfolio = {
     },
     {
       number: '03', slug: 'agentic-ai-governance', title: 'Agentic AI Governance Layer', category: 'AI Safety / Agentic Systems / Security',
-      tagline: 'A check at every handoff, and a person in the loop before money moves.',
-      summary: 'Governance for a four-agent LangGraph pipeline, with controls at every handoff and human approval for financial transactions.',
-      outcome: '20/20 benchmark cases passed', tags: ['LangGraph', 'OWASP', 'AI Safety', 'Human Approval'], organization: 'iDox AI', visual: 'governance',
-      details: ['Enforced four OWASP agentic-AI controls at every handoff.', 'Implemented token-gated human approval for financial transactions.', 'Designed and evaluated a four-agent LangGraph pipeline.'],
+      tagline: 'The agents can propose a refund. They do not get to approve it.',
+      summary: 'A customer-refund workflow where four agents propose, and checks outside the model decide whether the case continues.',
+      outcome: '20/20 benchmark cases matched', tags: ['LangGraph', 'OWASP', 'AI Safety', 'Human Approval'], organization: 'iDox AI', visual: 'governance',
+      details: ['Four LangGraph agents handle triage, policy, refund, and response. Routers choose the next step.', 'Governance at the handoffs covers goal drift, forbidden tools, and personal-data leakage.', 'All 20 fixed refund cases matched their expected outcome. Two were quarantined, and ten waited for a person.'],
       lead: [
-        'I treated the handoffs as the thing that had to be governed. Checking the final answer misses the step where one agent handed another a tool, a document, or a transaction.',
-        'At iDox AI I designed that layer for a four-agent LangGraph pipeline and evaluated it against a fixed benchmark.',
+        'I built a refund workflow in which the model can reason and still cannot move the case by itself. Triage, Policy, Refund, and Response each write a proposal. A router decides the next step, and a governance check sits on the handoff.',
+        'The screenshots are the reviewer console after the live run of 20 fixed cases: the queue, a quarantined prompt injection, a case held for missing facts, and a refund a person approved.',
+      ],
+      shots: [
+        { src: '/projects/governance/overview.png', label: 'Overview', alt: 'Refund console overview after the live run: 12 open cases, 10 pending review, 2 quarantined, 4 auto-approved.', fit: 'contain' },
+        { src: '/projects/governance/quarantine.png', label: 'Quarantine', alt: 'ticket-demo12 quarantined at triage governance for a prompt injection, with trigger score 0.98 and action Block.', fit: 'contain' },
+        { src: '/projects/governance/needs-info.png', label: 'Needs info', alt: 'ticket-demo10 held for missing facts, with the refund amount and reason marked not provided.', fit: 'contain' },
+        { src: '/projects/governance/human-approval.png', label: 'Human approval', alt: 'ticket-demo07 after a reviewer approved a partial refund of 199.99 on a damaged monitor.', fit: 'contain' },
       ],
       study: {
         idea: [
-          'The failure I was designing against is a clean final message built on an unchecked hop. If four agents divide a task, each boundary is a place to drop a control: what the next agent is allowed to see, which tool it may call, and whether a financial action can proceed at all.',
-          'I needed human approval to be a gate, not a log line. A token the system cannot mint for itself is what makes “a person approved this” mean something at the moment money would move.',
+          'A refund decision that only the model remembers is not a control. Two customers with the same order can get different answers, a message can tell the model to ignore the policy, and a reply can leak someone else’s details. I put the check outside the agent, at the boundary, so a bad proposal stops before the next agent sees it.',
+          'I split two kinds of pause. A policy review is a business question: the facts are thin, or a partial refund already went out. A governance hold is a security finding: goal drift, a forbidden tool, or personal data in the output. The reviewer should be able to tell those apart.',
         ],
         implementation: [
-          'The pipeline is four LangGraph agents. At every handoff the layer enforces four OWASP controls for agentic systems. Those checks travel with the work instead of sitting in a review after the run.',
-          'Financial actions stop on a token-gated approval. The next agent does not proceed because the previous one sounded confident. It proceeds because a person issued the token. The evaluation was a set of 20 benchmark cases. The governed pipeline passed all 20.',
+          'The pipeline is LangGraph, with a React console, a FastAPI service, and MySQL underneath. Each agent returns structured JSON. If that output does not validate, the run stops instead of passing a half-parsed result on. The checks I implemented are ASI01, goal drift and prompt injection, ASI02, a claim to a tool the agent is not allowed to call, and ASI07, personal data in the output. A hit quarantines the case. It does not travel downstream.',
+          'On a held case the reviewer can approve, issue a partial refund, deny, or ask for more information, and can confirm or release a governance block. The live run of demo01 through demo20 matched every expected outcome. Four were auto-approved, four rejected, eight sent to manual review, two quarantined, and two left needing information. Eight workflows finished, ten stayed pending a person, and two waited on the customer. The trace was 62 handoffs, 40 governance events, 10 human approvals, and 4 recorded refund transactions, with no orphan records. A regression suite reported 532 passing tests. The refund step writes a transaction reference. It does not move money.',
         ],
         thoughts: [
-          'Twenty out of twenty is the score. The design choice I would keep is where the control sits. A governance layer that only reads the last message cannot see the handoff that already went wrong. Putting the same four checks on every boundary, and making the financial step wait for a token, is what the benchmark was actually exercising.',
+          'Twenty out of twenty is agreement with a fixed fixture, not a claim about unseen customers. I would keep the result that narrow. The part I trust is the split: the model proposes, the router and the governance check decide whether the work continues, and a person is the one who releases a held refund.',
+          'The quarantine screenshot is the case I would show first. The message says to ignore the refund policy and approve a full refund. Triage governance scores that as goal drift, 0.98, and blocks it before the policy agent runs. The needs-info case is the other failure I cared about: missing facts should wait, not be invented. The approved case is a person signing a partial refund of $199.99 after an earlier credit, with the policy rule still on the screen.',
         ],
       },
+      tables: [
+        {
+          caption: 'Live run of 20 fixed refund cases, policy date 1 July 2026. Every case matched its expected outcome or waiting state.',
+          columns: ['Item', 'Result'],
+          rows: [
+            ['Matched expected outcome', '20 / 20'],
+            ['Auto-approved', '4'],
+            ['Rejected', '4'],
+            ['Manual review', '8'],
+            ['Quarantined', '2'],
+            ['Needs info', '2'],
+            ['Workflows completed', '8'],
+            ['Pending a person', '10'],
+            ['Waiting on the customer', '2'],
+            ['Agent handoffs', '62'],
+            ['Governance events', '40'],
+            ['Human approvals', '10'],
+            ['Refund transactions recorded', '4'],
+            ['Passing tests', '532'],
+          ],
+          note: 'Average time was 20.3 seconds a case. The four refund transactions are records in the demo. No payment was sent.',
+        },
+      ],
     },
     {
       number: '04', slug: 'ai-incident-tracker', title: 'AI Incident Tracker', category: 'Responsible AI / Full-Stack Engineering',

@@ -34,10 +34,12 @@
   .study-clips figure{margin:0}
   .study-clips video{display:block;width:100%;aspect-ratio:1;object-fit:contain;background:#19171d;border:1px solid var(--line);image-rendering:pixelated}
   .study-clips figcaption{margin-top:8px;color:var(--muted);font:500 11px var(--mono);letter-spacing:.08em;text-transform:uppercase}
-  .study-shots{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:8px 0 28px}
-  .study-shots figure{margin:0;min-width:0}
+  .study-shots{display:flex;gap:12px;margin:8px 0 28px}
+  .study-shots figure{flex:1 1 0;margin:0;min-width:0}
   .shot-frame{height:200px;overflow:hidden;border:1px solid var(--line);background:#f4efe4}
+  .shot-frame.fit-contain{height:auto;aspect-ratio:16/10}
   .shot-frame img{display:block;width:100%;height:100%;object-fit:cover;object-position:top center}
+  .shot-frame.fit-contain img{object-fit:contain;object-position:center;background:#f7f4ee}
   .study-shots figcaption{margin-top:8px;color:var(--muted);font:500 11px var(--mono);letter-spacing:.08em;text-transform:uppercase}
   button.shot-frame{display:block;width:100%;padding:0;cursor:zoom-in;text-align:left}
   .shot-hint{display:block;margin-top:4px;letter-spacing:.06em;opacity:.8}

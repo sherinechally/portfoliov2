@@ -14,7 +14,7 @@ function ShotGallery({ shots, openIndex, onOpen }: { shots: ProjectShot[]; openI
       <div className="study-shots">
         {shots.map((shot, index) => (
           <figure key={shot.src}>
-            <button type="button" className="shot-frame" onClick={() => onOpen(index)}>
+            <button type="button" className={`shot-frame${shot.fit === 'contain' ? ' fit-contain' : ''}`} onClick={() => onOpen(index)}>
               <img src={shot.src} alt={shot.alt} />
             </button>
             <figcaption>{shot.label}<span className="shot-hint">Click to enlarge</span></figcaption>
