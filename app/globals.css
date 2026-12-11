@@ -161,3 +161,29 @@
     @apply bg-background text-foreground;
   }
 }
+
+.agent-page {
+  position: relative;
+  height: 100dvh;
+  min-height: 560px;
+  width: 100%;
+  background: #fbf4e6;
+}
+.agent-back {
+  position: absolute;
+  z-index: 20;
+  top: 28px;
+  left: max(32px, 4.5%);
+  color: var(--v-text, #242126);
+  font: 500 14px/1 "DM Sans", ui-sans-serif, system-ui, sans-serif;
+  text-decoration: none;
+}
+.agent-back:hover {
+  color: var(--v-text-2, #62575c);
+}
+@media (max-width: 700px) {
+  .agent-back {
+    top: 18px;
+    left: 16px;
+  }
+}

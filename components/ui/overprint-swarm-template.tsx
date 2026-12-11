@@ -12,7 +12,7 @@ import { portfolio, resumeText } from '@/lib/portfolio-data'
 gsap.registerPlugin(ScrollTrigger)
 
 const nav = [
-  ['About', '#about'], ['Projects', '#projects'], ['Experience', '#experience'],
+  ['About', '#about'], ['Projects', '#projects'], ['Agent', '/agent'], ['Experience', '#experience'],
   ['Skills', '#skills'], ['Education', '#education'], ['Contact', '#contact'],
 ] as const
 const collaborators = [
@@ -189,6 +189,7 @@ export default function OverprintSwarmTemplate() {
               <p className="hero-intro">{portfolio.intro}</p>
               <div className="hero-actions">
                 <a href="#projects" className="ink-button">Explore my work <ArrowDown size={15} /></a>
+                <a href="/agent" className="text-button">Meet the agent <ArrowUpRight size={15} /></a>
                 <a href={resumeHref} download="Sherine-Chally-Resume.txt" className="text-button">View résumé <ArrowUpRight size={15} /></a>
               </div>
             </div>
