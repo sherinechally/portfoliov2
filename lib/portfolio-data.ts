@@ -84,7 +84,7 @@ export const portfolio = {
       href: 'https://github.com/sherinechally/ReflectiveHybridRAGforRecommendation',
       details: ['Improved Hit Rate@1 from 12.5% to 37.5% on the Agent Society Goodreads benchmark.', 'Combined dense and sparse retrieval, then added a sidecar reflection layer so the model reasons from a taste profile instead of raw logs alone.'],
       previews: [
-        { src: '/projects/rag/preview.png', alt: 'An orange particle field inside a wireframe cube, the cover for the reflective hybrid RAG study.', fit: 'cover' },
+        { src: '/projects/rag/preview.png', alt: 'An orange particle field inside a wireframe cube, the cover for the reflective hybrid RAG project.', fit: 'cover' },
         { src: '/projects/rag/architecture.jpg', alt: 'System architecture slide: memory, reflection, and reasoning.', fit: 'contain' },
         { src: '/projects/rag/sidecar.jpg', alt: 'Sidecar reflection memory workflow.', fit: 'contain' },
         { src: '/projects/rag/results.jpg', alt: 'Hit Rate results for the baseline, raw retrieval, and the reflective agent.', fit: 'contain' },
@@ -138,7 +138,7 @@ export const portfolio = {
         { src: '/projects/quant-aware/dynamic-chunk.mp4', label: 'Dynamic chunking' },
       ],
       previews: [
-        { src: '/projects/quant-aware/preview.jpg', alt: 'Two Kawada robot arms over a conveyor, the cover for the action-chunking study.', fit: 'cover' },
+        { src: '/projects/quant-aware/preview.jpg', alt: 'Two Kawada robot arms over a conveyor, the cover for the action-chunking project.', fit: 'cover' },
         { src: '/projects/quant-aware/baseline.jpg', alt: 'Baseline hammer rollout.', fit: 'contain' },
         { src: '/projects/quant-aware/overlap.jpg', alt: 'Overlap chunking hammer rollout.', fit: 'contain' },
         { src: '/projects/quant-aware/dynamic.jpg', alt: 'Dynamic chunking hammer rollout.', fit: 'contain' },
@@ -198,7 +198,7 @@ export const portfolio = {
         'The screenshots are the reviewer console after the live run of 20 fixed cases: the queue, a quarantined prompt injection, a case held for missing facts, and a refund a person approved.',
       ],
       previews: [
-        { src: '/projects/governance/preview.jpg', alt: 'A dark operations dashboard with neon charts, the cover for the governance study.', fit: 'cover' },
+        { src: '/projects/governance/preview.jpg', alt: 'A dark operations dashboard with neon charts, the cover for the governance project.', fit: 'cover' },
       ],
       shots: [
         { src: '/projects/governance/overview.png', label: 'Overview', alt: 'Refund console overview after the live run: 12 open cases, 10 pending review, 2 quarantined, 4 auto-approved.', fit: 'contain' },
@@ -285,7 +285,7 @@ export const portfolio = {
       href: 'https://github.com/sherinechally/CS260D_Final_Project',
       details: ['A small U-Net adds bounded noise, and the poisoned images keep their original labels.', 'On MNIST the dense poisoned model stayed at 97.61%. A 60% L1 prune, with no fine-tuning, dropped it to 85.56%.', 'A fixed poison class and target class, on MNIST and on CIFAR-10, did not isolate that drop to the target class.'],
       previews: [
-        { src: '/projects/pruning/preview.png', alt: 'Blue source code on a dark screen, the field behind the pruning and data-poisoning study.', fit: 'cover' },
+        { src: '/projects/pruning/preview.png', alt: 'Blue source code on a dark screen, the field behind the pruning and data-poisoning project.', fit: 'cover' },
       ],
       lead: [
         'I studied a check that most compression pipelines skip. A network can look fine at full size, and then lose accuracy the moment a large share of its weights is deleted, because nothing retrains it afterward.',

@@ -4,7 +4,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import gsap from 'gsap'
 import DottedTrailCursor from '@/components/ui/dotted-trail-cursor'
 import { ScrollTrigger } from 'gsap/ScrollTrigger'
-import { ArrowDown, ArrowDownRight, ArrowRight, ArrowUpRight, Code2, Network, Mail, MapPin, Play, RotateCcw, Sparkles } from 'lucide-react'
+import { ArrowDown, ArrowDownRight, ArrowRight, ArrowUpRight, Code2, Network, Mail, MapPin, Play } from 'lucide-react'
 import { PortfolioHero } from '@/components/ui/portfolio-hero'
 import { WorksWheel, type WorksWheelItem } from '@/components/ui/works-wheel'
 import { portfolio, resumeText } from '@/lib/portfolio-data'
@@ -53,12 +53,42 @@ function SectionHeading({ index, label, title, id }: { index: string; label: str
 export default function OverprintSwarmTemplate() {
   const rootRef = useRef<HTMLDivElement>(null)
   const [filter, setFilter] = useState<string | null>(null)
-  const [quickView, setQuickView] = useState(false)
+  const [quickView] = useState(false)
   const [tourStep, setTourStep] = useState<number | null>(null)
-  const [replay, setReplay] = useState(0)
   const sections = useMemo(() => nav.map(([name, href]) => ({ name, href })), [])
   const visibleProjects = useMemo(() => filter ? portfolio.projects.filter((project) => project.tags.includes(filter)) : portfolio.projects, [filter])
   const resumeHref = `data:text/plain;charset=utf-8,${encodeURIComponent(resumeText())}`
+  const [activeSection, setActiveSection] = useState<string | null>(null)
+
+  useEffect(() => {
+    const ids = nav.map(([, href]) => href.slice(1))
+    let frame = 0
+    const update = () => {
+      frame = 0
+      const marker = window.innerHeight * 0.35
+      let current: string | null = null
+      for (const id of ids) {
+        const el = document.getElementById(id)
+        if (el && el.getBoundingClientRect().top <= marker) current = id
+      }
+      const atBottom = window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 4
+      if (atBottom) current = ids[ids.length - 1]
+      setActiveSection(current)
+      const target = current ? `/#${current}` : '/'
+      if (window.location.pathname + window.location.hash !== target) {
+        window.history.replaceState(window.history.state, '', target)
+      }
+    }
+    const onScroll = () => { if (!frame) frame = requestAnimationFrame(update) }
+    update()
+    window.addEventListener('scroll', onScroll, { passive: true })
+    window.addEventListener('resize', onScroll)
+    return () => {
+      if (frame) cancelAnimationFrame(frame)
+      window.removeEventListener('scroll', onScroll)
+      window.removeEventListener('resize', onScroll)
+    }
+  }, [])
 
   useEffect(() => {
     const root = rootRef.current
@@ -113,7 +143,7 @@ export default function OverprintSwarmTemplate() {
       }))
     }, root)
     return () => ctx.revert()
-  }, [quickView, replay])
+  }, [quickView])
 
   const startTour = () => {
     setTourStep(0)
@@ -125,12 +155,6 @@ export default function OverprintSwarmTemplate() {
     if (next >= sections.length) { setTourStep(null); return }
     setTourStep(next)
     document.querySelector(sections[next].href)?.scrollIntoView({ behavior: quickView ? 'instant' : 'smooth' })
-  }
-  const replayBuild = () => {
-    setQuickView(false)
-    setTourStep(null)
-    setReplay((current) => current + 1)
-    window.scrollTo({ top: 0, behavior: 'smooth' })
   }
 
   return (
@@ -151,26 +175,25 @@ export default function OverprintSwarmTemplate() {
       <div className="hero-run" id="top">
         <section className="hero-stage agent-hero" aria-label="Portfolio guide">
           <header className="masthead">
-            <a href="#top" className="brand">SHERINE CHALLY<span>®</span></a>
-            <nav aria-label="Main navigation">{nav.map(([label, href]) => <a href={href} key={href}>{label}</a>)}</nav>
-            <a className="top-contact" href="#projects">THE STUDIES <ArrowDown size={14} /></a>
+            <a href="/" className="brand" onClick={(event) => { event.preventDefault(); window.scrollTo({ top: 0, behavior: 'smooth' }) }}>SHERINE CHALLY<span>®</span></a>
+            <nav aria-label="Main navigation">{nav.map(([label, href]) => <a href={`/${href}`} key={href} aria-current={activeSection === href.slice(1) ? 'location' : undefined}>{label}</a>)}</nav>
+            <a className="top-contact" href="#projects">THE PROJECTS <ArrowDown size={14} /></a>
           </header>
           <PortfolioHero />
         </section>
       </div>
 
-      <section className="identity-strip" aria-label="Collaborator disciplines"><span className="eyebrow">A COLLABORATIVE CANVAS</span>{collaborators.map((person) => <span key={person.name} className="identity-item"><i style={{ background: person.color }} />{person.name}<small>{person.task}</small></span>)}<button className="quiet-button" onClick={startTour}><Play size={13} /> Guided tour</button><button className="quiet-button" aria-pressed={quickView} onClick={() => setQuickView((value) => !value)}><Sparkles size={13} /> {quickView ? 'Full experience' : 'Recruiter view'}</button><button className="quiet-button" onClick={replayBuild}><RotateCcw size={13} /> Replay build</button></section>
+      <section className="identity-strip" aria-label="Collaborator disciplines"><span className="eyebrow">A COLLABORATIVE CANVAS</span>{collaborators.map((person) => <span key={person.name} className="identity-item"><i style={{ background: person.color }} />{person.name}<small>{person.task}</small></span>)}<button className="quiet-button" onClick={startTour}><Play size={13} /> Guided tour</button></section>
 
       <section className="portfolio-section about-section" id="about" aria-labelledby="about-title">
         <i className="section-rule" aria-hidden="true" /><SectionHeading index="01" label="THE ENGINEER" title="I build systems that are scalable, intelligent, and trustworthy." id="about-title" />
-        <div className="about-layout"><div className="about-copy"><p>{portfolio.about}</p><p>{portfolio.interests}</p><span className="margin-note">FIELD NOTE 001<br />BUILD FOR PEOPLE.<br />VERIFY THE SYSTEM.</span></div>
-          <div className="stats-grid">{portfolio.highlights.map((stat, index) => <div className="stat" key={stat.label} data-assemble data-tilt={index % 2 ? 5 : -4}><span className="stat-stamp">{stat.value}<small>{stat.unit}</small></span><p>{stat.label}</p></div>)}</div>
+        <div className="about-layout"><div className="about-copy"><p>{portfolio.about}</p><p>{portfolio.interests}</p></div>
         </div>
       </section>
 
       <section className="portfolio-section projects-section works-section" id="projects" aria-label="Selected work">
-        {filter && <div className="project-controls works-filter"><p>Showing studies tagged {filter}.</p><button className="filter-reset" onClick={() => setFilter(null)}>Clear filter · {filter}</button></div>}
-        {visibleProjects.length > 0 ? <WorksWheel key={filter ?? 'all'} className="dark works-wheel" items={wheelItemsFor(visibleProjects)} label="Studies" action="Read" /> : <p className="empty-filter">No projects use that technology. <button onClick={() => setFilter(null)}>Show all projects</button></p>}
+        {filter && <div className="project-controls works-filter"><p>Showing projects tagged {filter}.</p><button className="filter-reset" onClick={() => setFilter(null)}>Clear filter · {filter}</button></div>}
+        {visibleProjects.length > 0 ? <WorksWheel key={filter ?? 'all'} className="dark works-wheel" items={wheelItemsFor(visibleProjects)} label="Projects" action="Read" /> : <p className="empty-filter">No projects use that technology. <button onClick={() => setFilter(null)}>Show all projects</button></p>}
       </section>
 
       <section className="portfolio-section experience-section" id="experience" aria-labelledby="experience-title">
