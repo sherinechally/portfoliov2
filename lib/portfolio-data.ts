@@ -276,6 +276,9 @@ export const portfolio = {
       outcome: '97.61% → 85.56% after pruning', tags: ['PyTorch', 'Pruning', 'Data Poisoning', 'MNIST'], organization: 'UCLA · CS 260D', visual: 'pruning',
       href: 'https://github.com/sherinechally/CS260D_Final_Project',
       details: ['A small U-Net adds bounded noise, and the poisoned images keep their original labels.', 'On MNIST the dense poisoned model stayed at 97.61%. A 60% L1 prune, with no fine-tuning, dropped it to 85.56%.', 'A fixed poison class and target class, on MNIST and on CIFAR-10, did not isolate that drop to the target class.'],
+      previews: [
+        { src: '/projects/pruning/preview.png', alt: 'Blue source code on a dark screen, the field behind the pruning and data-poisoning study.', fit: 'cover' },
+      ],
       lead: [
         'I studied a check that most compression pipelines skip. A network can look fine at full size, and then lose accuracy the moment a large share of its weights is deleted, because nothing retrains it afterward.',
         'The poison is clean-label. The images keep the labels they came with. The dense model should still classify them correctly. The same weights, after one-shot pruning, should not.',
