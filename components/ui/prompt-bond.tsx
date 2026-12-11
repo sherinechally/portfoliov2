@@ -1187,9 +1187,17 @@ function bond(w:World,L:Layout):Beat{
 }
 /** Beat 2: the line grows into a panel; the prompt lifts into the conversation. Later thoughts fold the last exchange away first,
  * and the new story's things surface in the environment. */
-function launch(w:World,L:Layout,again:boolean,fresh:number[]):Beat{
+function launch(w:World,L:Layout,again:boolean,fresh:number[],keepChatOpen:boolean):Beat{
  const k=L.k,[sent,...rest]=w.rows;
  const arrivals=fresh.flatMap((i,j):AnimationSequence=>[[w.nodes[i],{o:0,free:1},{duration:.01,at:0}],...surface(w.nodes[i],L.slots[i],.6+j*.18)]);
+ if(again&&keepChatOpen){
+  // Keep the previous question visible and show the new one immediately.
+  Object.assign(w.fold,{o:1,dy:0});
+  Object.assign(sent,{o:1,dy:0});
+  rest.forEach(row=>Object.assign(row,{o:0,g:0,p:0}));
+  Object.assign(w.lines,{a:0,b:0,c:0,check:0,typing:0});
+  return {still:1.3,seq:[...blink(w,.35),home(w,L,.5),...arrivals]};
+ }
  if(again)return {still:1.3,seq:[
   [rest,{o:0,g:0,p:0},{duration:.3,at:0}],
   [w.lines,{a:0,b:0,c:0,check:0,typing:0},{duration:.3,at:0}],
@@ -1467,10 +1475,10 @@ function release(w:World,L:Layout,env:Env,s:Story):Beat{
 /** When each beat's row lands (seconds into the beat), so a stop can tell what was already reached. */
 const LANDED:Record<number,number>={3:2.8,4:1.2,5:.4,6:0,7:.85,8:1.4};
 /** `again` is true for every thought after the first (an earlier exchange is folded), whatever story it plays. */
-function buildBeat(beat:number,w:World,L:Layout,s:Story,sizes:Size[],again:boolean,env:Env,fresh:number[]):Beat|null{
+function buildBeat(beat:number,w:World,L:Layout,s:Story,sizes:Size[],again:boolean,env:Env,fresh:number[],keepChatOpen:boolean):Beat|null{
  switch(beat){
   case 1:return bond(w,L);
-  case 2:return launch(w,L,again,fresh);
+  case 2:return launch(w,L,again,fresh,keepChatOpen);
   case 3:return recall(w,L,sizes,env,s);
   case 4:return prepare(w,L,sizes,env,s);
   case 5:return reach(w,L,sizes,env,s);
@@ -1689,7 +1697,7 @@ function PromptBondImpl({moving,quiet,guide,onGuide}:{moving:boolean;active?:boo
   });
   // a slot whose thing changed since the last beat: hidden if this beat surfaces it, otherwise simply there
   env.forEach((th,i)=>{if(th?.title!==prevEnv.current[i]?.title)w.nodes[i].o=th&&beat!==2&&beat!==7?1:0;});prevEnv.current=env;
-  const built=buildBeat(beat,w,L,story,sizes,folds.length>0,env,fresh);
+  const built=buildBeat(beat,w,L,story,sizes,folds.length>0,env,fresh,Boolean(guide));
   // the settle starts from the still of whatever was reached (a stop lets the rest go), then releases what was held
   if(beat===LAST)panelPose(w,L,roam.current,stopped?reached.current:LAST,folds.length>0,env,story);
   if(!built){if(beat===0)restPose(w,L,roam.current,env);return;}
@@ -1728,7 +1736,10 @@ function PromptBondImpl({moving,quiet,guide,onGuide}:{moving:boolean;active?:boo
   // a later thought: the last exchange folds away and the new one launches into the same panel
   const previous=storyAt(state.current.run);
   setFolds(f=>[...f,{prompt:state.current.sent,kept:state.current.stopped?'':previous.kept.title}].slice(-3));
-  if(still||!live)setSent(text.trim());else pending.current=text.trim();
+  if(guideRef.current){
+   setSent(text.trim());
+   setPrompt('');
+  }else if(still||!live)setSent(text.trim());else pending.current=text.trim();
   setStopped(false);setRun(r=>chosen>=0?chosen:guideStories.some(s=>s.keywords?.length)?0:r+1);setBeat(2);
  },[typeThenStart]);
  React.useLayoutEffect(()=>{startRef.current=start;},[start]);
