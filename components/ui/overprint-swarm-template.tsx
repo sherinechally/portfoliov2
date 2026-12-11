@@ -194,8 +194,7 @@ export default function OverprintSwarmTemplate() {
 
       <section className="portfolio-section about-section" id="about" aria-labelledby="about-title">
         <i className="section-rule" aria-hidden="true" /><SectionHeading index="01" label="THE ENGINEER" title="I build systems that are scalable, intelligent, and trustworthy." id="about-title" />
-        <div className="about-layout"><div className="about-copy"><p>{portfolio.about}</p><p>{portfolio.interests}</p><span className="margin-note">FIELD NOTE 001<br />BUILD FOR PEOPLE.<br />VERIFY THE SYSTEM.</span></div>
-          <div className="stats-grid">{portfolio.highlights.map((stat, index) => <div className="stat" key={stat.label} data-assemble data-tilt={index % 2 ? 5 : -4}><span className="stat-stamp">{stat.value}<small>{stat.unit}</small></span><p>{stat.label}</p></div>)}</div>
+        <div className="about-layout"><div className="about-copy"><p>{portfolio.about}</p><p>{portfolio.interests}</p></div>
         </div>
       </section>
 
