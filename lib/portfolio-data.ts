@@ -196,6 +196,9 @@ export const portfolio = {
         'I built a refund workflow in which the model can reason and still cannot move the case by itself. Triage, Policy, Refund, and Response each write a proposal. A router decides the next step, and a governance check sits on the handoff.',
         'The screenshots are the reviewer console after the live run of 20 fixed cases: the queue, a quarantined prompt injection, a case held for missing facts, and a refund a person approved.',
       ],
+      previews: [
+        { src: '/projects/governance/preview.jpg', alt: 'A dark operations dashboard with neon charts, the cover for the governance study.', fit: 'cover' },
+      ],
       shots: [
         { src: '/projects/governance/overview.png', label: 'Overview', alt: 'Refund console overview after the live run: 12 open cases, 10 pending review, 2 quarantined, 4 auto-approved.', fit: 'contain' },
         { src: '/projects/governance/quarantine.png', label: 'Quarantine', alt: 'ticket-demo12 quarantined at triage governance for a prompt injection, with trigger score 0.98 and action Block.', fit: 'contain' },
