@@ -254,6 +254,9 @@ export const portfolio = {
         'I built it on the Tooling Track at Youth for Responsible AI. The interface is the taxonomy. If a teacher cannot sort an incident by youth impact, the tracker is just another list of headlines.',
         'The screenshots are the public pages around that work: the Youth for Responsible AI site, the AI Safety Literacy Kit, and the blog.',
       ],
+      previews: [
+        { src: '/projects/ai-incident/preview.png', alt: 'The Youth for Responsible AI mark, y4rai, on a blue field.', fit: 'cover' },
+      ],
       shots: [
         { src: '/projects/ai-incident/site.jpg', label: 'Youth for Responsible AI', alt: 'Youth for Responsible AI homepage, with a documented incident, the literacy kit, and the tooling track.' },
         { src: '/projects/ai-incident/kit.jpg', label: 'AI Safety Literacy Kit', alt: 'AI Safety Literacy Kit page, with topic cards and the related incidents the kit draws on.' },
