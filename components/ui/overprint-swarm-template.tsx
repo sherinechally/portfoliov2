@@ -6,6 +6,7 @@ import DottedTrailCursor from '@/components/ui/dotted-trail-cursor'
 import { ScrollTrigger } from 'gsap/ScrollTrigger'
 import { ArrowDown, ArrowDownRight, ArrowRight, ArrowUpRight, Code2, Network, Mail, MapPin, Play } from 'lucide-react'
 import { PortfolioHero } from '@/components/ui/portfolio-hero'
+import { GrainDissolve } from '@/components/ui/grain-dissolve'
 import { WorksWheel, type WorksWheelItem } from '@/components/ui/works-wheel'
 import { portfolio, resumeText } from '@/lib/portfolio-data'
 
@@ -186,8 +187,18 @@ export default function OverprintSwarmTemplate() {
       <section className="identity-strip" aria-label="Collaborator disciplines"><span className="eyebrow">A COLLABORATIVE CANVAS</span>{collaborators.map((person) => <span key={person.name} className="identity-item"><i style={{ background: person.color }} />{person.name}<small>{person.task}</small></span>)}<button className="quiet-button" onClick={startTour}><Play size={13} /> Guided tour</button></section>
 
       <section className="portfolio-section about-section" id="about" aria-labelledby="about-title">
-        <i className="section-rule" aria-hidden="true" /><SectionHeading index="01" label="THE ENGINEER" title="I build systems that are scalable, intelligent, and trustworthy." id="about-title" />
-        <div className="about-layout"><div className="about-copy"><p>{portfolio.about}</p><p>{portfolio.interests}</p></div>
+        <i className="section-rule" aria-hidden="true" />
+        <div className="about-layout">
+          <div className="about-text">
+            <SectionHeading index="01" label="THE ENGINEER" title="I build systems that are scalable, intelligent, and trustworthy." id="about-title" />
+            <div className="about-copy">
+              <p>{portfolio.about}</p>
+              <p>{portfolio.interests}</p>
+            </div>
+          </div>
+          <div className="about-portrait">
+            <GrainDissolve src="/sherine-portrait-bw.png" alt="Black-and-white portrait of Sherine Chally" mode="photo" density={1.4} />
+          </div>
         </div>
       </section>
 
