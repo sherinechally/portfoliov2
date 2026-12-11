@@ -137,6 +137,7 @@ export const portfolio = {
         { src: '/projects/quant-aware/dynamic-chunk.mp4', label: 'Dynamic chunking' },
       ],
       previews: [
+        { src: '/projects/quant-aware/preview.jpg', alt: 'Two Kawada robot arms over a conveyor, the cover for the action-chunking study.', fit: 'cover' },
         { src: '/projects/quant-aware/baseline.jpg', alt: 'Baseline hammer rollout.', fit: 'contain' },
         { src: '/projects/quant-aware/overlap.jpg', alt: 'Overlap chunking hammer rollout.', fit: 'contain' },
         { src: '/projects/quant-aware/dynamic.jpg', alt: 'Dynamic chunking hammer rollout.', fit: 'contain' },
