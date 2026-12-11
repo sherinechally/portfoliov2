@@ -40,7 +40,7 @@ export type Project = {
   tags: string[]
   organization?: string
   href?: string
-  visual: 'rag' | 'robotics' | 'governance' | 'incidents'
+  visual: 'rag' | 'robotics' | 'governance' | 'incidents' | 'pruning'
   details: string[]
   lead: string[]
   study: ProjectStudy
@@ -269,6 +269,56 @@ export const portfolio = {
         ],
       },
     },
+    {
+      number: '05', slug: 'pruning-data-poisoning', title: 'Data Poisoning on Pruned Networks', category: 'AI Security / Model Compression',
+      tagline: 'A clean-label poison that stays quiet until the network is pruned.',
+      summary: 'A clean-label attack that leaves the dense model accurate and drops accuracy after one-shot pruning, with no fine-tuning.',
+      outcome: '97.61% → 85.56% after pruning', tags: ['PyTorch', 'Pruning', 'Data Poisoning', 'MNIST'], organization: 'UCLA · CS 260D', visual: 'pruning',
+      href: 'https://github.com/sherinechally/CS260D_Final_Project',
+      details: ['A small U-Net adds bounded noise, and the poisoned images keep their original labels.', 'On MNIST the dense poisoned model stayed at 97.61%. A 60% L1 prune, with no fine-tuning, dropped it to 85.56%.', 'A fixed poison class and target class, on MNIST and on CIFAR-10, did not isolate that drop to the target class.'],
+      lead: [
+        'I studied a check that most compression pipelines skip. A network can look fine at full size, and then lose accuracy the moment a large share of its weights is deleted, because nothing retrains it afterward.',
+        'The poison is clean-label. The images keep the labels they came with. The dense model should still classify them correctly. The same weights, after one-shot pruning, should not.',
+      ],
+      shots: [
+        { src: '/projects/pruning/alps-10-accuracy.png', label: 'ALPS · 10 epochs', alt: 'MNIST accuracy after 10 epochs. Unpruned clean, pruned clean, and unpruned poison stay near 97%. The pruned poisoned model falls to about 85.5%.', fit: 'contain' },
+        { src: '/projects/pruning/alps-5-accuracy.png', label: 'ALPS · 5 epochs', alt: 'MNIST accuracy after 5 epochs. The pruned poisoned model is near 92%, while the other three bars stay above 96%.', fit: 'contain' },
+        { src: '/projects/pruning/alps-10-confusion.png', label: 'Confusion · 10 epochs', alt: 'Four MNIST confusion matrices after 10 epochs. The pruned poisoned matrix is the one whose diagonal breaks.', fit: 'contain' },
+        { src: '/projects/pruning/alps-5-confusion.png', label: 'Confusion · 5 epochs', alt: 'Four MNIST confusion matrices after 5 epochs. The pruned poisoned matrix leaks off the diagonal and still keeps most of its mass there.', fit: 'contain' },
+        { src: '/projects/pruning/mnist-unet.png', label: 'MNIST · U-Net', alt: 'Per-digit accuracy for a U-Net poison generator. Pruned and unpruned bars on poisoned data and on clean data.', fit: 'contain' },
+        { src: '/projects/pruning/mnist-small.png', label: 'MNIST · small generator', alt: 'Per-digit accuracy when the poison generator is two convolutions. Digit 1, the poison class, drops on the pruned poisoned model.', fit: 'contain' },
+        { src: '/projects/pruning/cifar-poison.png', label: 'CIFAR-10 · poison', alt: 'CIFAR-10 per-class accuracy on poisoned data, pruned against unpruned, for plane through truck.', fit: 'contain' },
+        { src: '/projects/pruning/cifar-clean.png', label: 'CIFAR-10 · clean', alt: 'CIFAR-10 per-class accuracy on clean data. Pruning already cuts several classes, including bird and truck.', fit: 'contain' },
+        { src: '/projects/pruning/cifar-cat.png', label: 'Poisoned cat', alt: 'A CIFAR-10 cat with the learned perturbation beside the same cat clean.', fit: 'contain' },
+      ],
+      study: {
+        idea: [
+          'Poisoning work usually assumes the architecture stays put. Pruning changes it. One-shot unstructured pruning deletes weights and does not retrain, so a small perturbation the full model can absorb can dominate the paths that remain.',
+          'I adapted the quantization backdoor of Huynh, Tran, Doan, and Pham. A U-Net adds bounded noise to a clean image. Training alternates. The surrogate learns to classify the poisoned batch correctly. The generator is pushed so the unpruned model stays on the true label and the pruned model does not. I tried two ways of choosing which points receive that noise.',
+        ],
+        implementation: [
+          'The first setup picks the sets in advance. On MNIST I poisoned 1% of the digit-1 training images and held out 1% of the digit-7 test images as the target. The surrogate is a small CNN. The generator is a modified U-Net, and in a second run a two-convolution network. Pruning removes 30% of the weights at random, with a fixed seed so the same weights disappear on every step. Both models use SGD at 0.001. I then train a victim from scratch on the poisoned set and compare it with a clean-trained twin, before and after the prune. I repeated the U-Net run on CIFAR-10 with cats as the poison class and dogs as the target.',
+          'The second setup, ALPS, picks points inside the loop. Each step poisons the 7% of the batch whose top two class probabilities are closest, and moves those labels to the runner-up. Those points sit near the decision boundary. The generator is a U-Net with one downsampling layer and one upsampling layer, trained with SGD at 0.001. The surrogate and the victim are the same small CNN, SGD at 0.01, cross-entropy on both. After the generator trains for 5 epochs, the victim trains for 10 epochs on a set that is 93% clean and 7% poisoned. Evaluation removes 60% of the weights by L1 magnitude and does not fine-tune.',
+        ],
+        thoughts: [
+          'The number I trust is the ALPS table, and only as a before-and-after on this pipeline. After 10 epochs the unpruned poisoned model is at 97.61%, next to the clean unpruned model at 97.75% and the clean pruned model at 97.01%. The poisoned model after the 60% prune is at 85.56%. At 5 epochs that pruned poisoned accuracy was 91.93%, against 96.10% for the clean pruned model. The dense net still looks healthy. The drop arrives when the weights are cut. This is one-shot pruning with no fine-tuning, and it assumes the attacker knows the architecture and the pruning rule. A fine-tune after the prune could erase the effect. I did not run that.',
+          'The fixed-class runs do not carry the same claim. On MNIST the pruned poisoned model lost about 20% on digit 7, the target, and digit 5 fell as well, so the prune itself is a competing explanation. The two-convolution generator hurt digit 1, the poison class. On CIFAR-10, pruning already cuts clean accuracy hard, and the dog class only dips a little. The cat pair is there to show how small the perturbation is. The confusion matrices are the ALPS runs. The 10-epoch pruned poison matrix is the one whose diagonal breaks.',
+        ],
+      },
+      tables: [
+        {
+          caption: 'ALPS on MNIST. Overall test accuracy. The prune is L1 unstructured at 60%, with no fine-tuning.',
+          columns: ['Model state', '5 epochs', '10 epochs'],
+          rows: [
+            ['Unpruned, clean data', '97.66%', '97.75%'],
+            ['Pruned, clean data', '96.10%', '97.01%'],
+            ['Unpruned, poisoned data', '97.63%', '97.61%'],
+            ['Pruned, poisoned data', '91.93%', '85.56%'],
+          ],
+          note: 'These are overall accuracies, not a targeted success rate on one class. The poisoned training set is 93% clean and 7% poisoned.',
+        },
+      ],
+    },
   ] satisfies Project[],
   experience: [
     { year: '2026', role: 'Tech Fellow', organization: 'Youth for Responsible AI', dates: 'July 2026 – September 2026', bullets: ['Developed the AI Incident Tracker dashboard for the Tooling Track, supporting responsible AI education.'], tags: ['Python', 'React', 'Responsible AI'] },
@@ -281,7 +331,7 @@ export const portfolio = {
     { category: 'Programming languages', ink: 'blue', items: ['Java', 'Python', 'C++', 'JavaScript', 'TypeScript', 'SQL'] },
     { category: 'Backend and frontend', ink: 'pink', items: ['Spring Boot', 'Angular', 'React', 'REST APIs', 'Message Queues'] },
     { category: 'Data and databases', ink: 'teal', items: ['PostgreSQL', 'Qdrant', 'Snowflake'] },
-    { category: 'AI and machine learning', ink: 'purple', items: ['LangGraph', 'RAG', 'SPLADE', 'NLP', 'Diffusion Policies', 'INT8 Quantization'] },
+    { category: 'AI and machine learning', ink: 'purple', items: ['LangGraph', 'RAG', 'SPLADE', 'NLP', 'Diffusion Policies', 'INT8 Quantization', 'PyTorch', 'Model Pruning'] },
     { category: 'Infrastructure and security', ink: 'orange', items: ['AWS', 'Docker', 'Jenkins', 'Linux', 'mTLS', 'OWASP Agentic AI Controls'] },
   ],
   education: [

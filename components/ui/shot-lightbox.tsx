@@ -11,7 +11,7 @@ export function StudyShots({ shots }: { shots: ProjectShot[] }) {
 function ShotGallery({ shots, openIndex, onOpen }: { shots: ProjectShot[]; openIndex: number | null; onOpen: (index: number | null) => void }) {
   return (
     <>
-      <div className="study-shots">
+      <div className={`study-shots${shots.length > 4 ? ' is-wrap' : ''}`}>
         {shots.map((shot, index) => (
           <figure key={shot.src}>
             <button type="button" className={`shot-frame${shot.fit === 'contain' ? ' fit-contain' : ''}`} onClick={() => onOpen(index)}>

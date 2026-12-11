@@ -58,6 +58,7 @@ function ProjectDiagram({ kind }: { kind: (typeof portfolio.projects)[number]['v
     robotics: { top: 'OBSERVE → CHUNK', bottom: 'QUANTIZE / EXECUTE', mark: '5.58×' },
     governance: { top: 'AGENT 01 · 02 · 03 · 04', bottom: 'VERIFY / APPROVE', mark: '20/20' },
     incidents: { top: 'YOUTH IMPACT / REGION', bottom: 'RISK / SAFEGUARDS', mark: 'AI' },
+    pruning: { top: 'CLEAN LABEL / U-NET', bottom: 'PRUNE / ACTIVATE', mark: '60%' },
   }
   const data = diagrams[kind]
   return (
