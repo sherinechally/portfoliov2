@@ -1872,7 +1872,7 @@ function PromptBondSceneImpl({onModeChange,className,guide,onGuide,...props}:Pro
  const host=React.useRef<HTMLDivElement>(null);
  const {enabled,inView}=useMotionVisibility(host);
  const [paused,setPaused]=React.useState(false),[replayKey,setReplayKey]=React.useState(0);
- const [mode,setMode]=React.useState<SceneMode>('light');
+ const [mode,setMode]=React.useState<SceneMode>(guide?'dark':'light');
  const [ui,setUi]=React.useState<number|null>(null);
  const mirror=React.useRef(false);
  const moving=enabled&&inView&&!paused;
@@ -1913,7 +1913,7 @@ function PromptBondSceneImpl({onModeChange,className,guide,onGuide,...props}:Pro
      <Button className="replay-button" onClick={()=>setReplayKey(k=>k+1)}><AnimatedIcon name="play" size="sm"/>Replay</Button>
      <Button className="pause-button" aria-label={paused?'Resume motion':'Pause motion'} aria-pressed={paused} onClick={()=>setPaused(v=>!v)}><AnimatedIcon name={paused?'play':'pause'} size="sm"/></Button>
     </div>
-    <ThemeToggle mode={mode} responsive onModeChange={changeMode}/>
+    {guide?null:<ThemeToggle mode={mode} responsive onModeChange={changeMode}/>}
    </div>
   </div>
  </div>;
