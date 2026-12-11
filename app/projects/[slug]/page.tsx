@@ -1,6 +1,7 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
+import { StudyShots } from '@/components/ui/shot-lightbox'
 import { portfolio } from '@/lib/portfolio-data'
 
 type Props = { params: Promise<{ slug: string }> }
@@ -62,18 +63,7 @@ export default async function ProjectPage({ params }: Props) {
             ))}
           </div>
         )}
-        {project.shots && (
-          <div className="study-shots">
-            {project.shots.map((shot) => (
-              <figure key={shot.src}>
-                <div className="shot-frame">
-                  <img src={shot.src} alt={shot.alt} />
-                </div>
-                <figcaption>{shot.label}</figcaption>
-              </figure>
-            ))}
-          </div>
-        )}
+        {project.shots && <StudyShots shots={project.shots} />}
         {project.organization && <p className="study-with">{project.organization}</p>}
         {sections.map(([heading, paragraphs]) => (
           <section className="study-section" key={heading} aria-labelledby={`${project.slug}-${heading}`}>

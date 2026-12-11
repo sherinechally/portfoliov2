@@ -6,6 +6,7 @@ import DottedTrailCursor from '@/components/ui/dotted-trail-cursor'
 import { ScrollTrigger } from 'gsap/ScrollTrigger'
 import Link from 'next/link'
 import { ArrowDown, ArrowDownRight, ArrowRight, ArrowUpRight, Code2, Ellipsis, Network, Mail, MapPin, Play, RotateCcw, Sparkles } from 'lucide-react'
+import { ShotDialog } from '@/components/ui/shot-lightbox'
 import { portfolio, resumeText } from '@/lib/portfolio-data'
 
 gsap.registerPlugin(ScrollTrigger)
@@ -29,14 +30,25 @@ function Mark({ className = '' }: { className?: string }) {
 }
 
 function ProjectMedia({ project }: { project: (typeof portfolio.projects)[number] }) {
+  const [zoom, setZoom] = useState<number | null>(null)
   const frames = project.previews ?? project.shots
   if (!frames?.length) return <ProjectDiagram kind={project.visual} />
   const featured = project.visual !== 'robotics'
   const shown = featured ? frames.slice(0, 1) : frames
+  const shots = project.shots
+  const className = `project-preview${project.visual === 'robotics' ? ' is-dark' : ''}${featured ? ' is-feature' : ''}`
+  const images = shown.map((frame) => <img key={frame.src} src={frame.src} alt="" className={'fit' in frame && frame.fit === 'contain' ? 'fit-contain' : undefined} />)
   return (
-    <div className={`project-preview${project.visual === 'robotics' ? ' is-dark' : ''}${featured ? ' is-feature' : ''}`} style={{ gridTemplateColumns: `repeat(${shown.length}, minmax(0, 1fr))` }} aria-hidden="true">
-      {shown.map((frame) => <img key={frame.src} src={frame.src} alt="" className={'fit' in frame && frame.fit === 'contain' ? 'fit-contain' : undefined} />)}
-    </div>
+    <>
+      {shots?.length ? (
+        <button type="button" className={className} style={{ gridTemplateColumns: `repeat(${shown.length}, minmax(0, 1fr))` }} onClick={() => setZoom(0)} aria-label={`Enlarge ${shots[0].label}`}>
+          {images}
+        </button>
+      ) : (
+        <div className={className} style={{ gridTemplateColumns: `repeat(${shown.length}, minmax(0, 1fr))` }} aria-hidden="true">{images}</div>
+      )}
+      {shots && <ShotDialog shots={shots} index={zoom} onIndex={setZoom} onClose={() => setZoom(null)} />}
+    </>
   )
 }
 
