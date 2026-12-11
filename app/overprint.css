@@ -69,5 +69,15 @@
   .study-table th{color:var(--muted);font-weight:500}
   .study-table td:last-child,.study-table th:last-child{color:var(--ink)}
   .study-note{color:var(--muted);font-size:.95rem}
+  .hero-stage.agent-hero{padding:0;height:100%;min-height:100%;max-height:none;background:#fbf4e6;background-image:none}
+  .agent-hero .masthead{position:absolute;z-index:30;top:18px;left:max(22px,4.5%);right:max(22px,4.5%);color:#242126;border-bottom-color:transparent}
+  .agent-hero .masthead a,.agent-hero .brand{color:#242126}
+  .agent-hero .brand span{color:#9C3E6E}
+  .agent-hero .masthead nav a:hover,.agent-hero .top-contact:hover{color:#9C3E6E}
+  .agent-hero .portfolio-hero{position:absolute;inset:0}
+  .agent-hero .portfolio-hero,.agent-hero .bond-scene{width:100%;height:100%}
+  .agent-hero:has(.portfolio-hero.dark) .masthead,.agent-hero:has(.portfolio-hero.dark) .masthead a,.agent-hero:has(.portfolio-hero.dark) .brand{color:#f3f4f4}
+  .agent-hero:has(.portfolio-hero.dark) .brand span{color:#F0A4CC}
+  @media(max-width:680px){.hero-run:has(.agent-hero){height:100svh}.hero-stage.agent-hero{min-height:100svh;height:100svh;padding:0}.agent-hero .masthead{top:12px;left:16px;right:16px}.agent-hero .masthead nav{background:color-mix(in srgb,#fbf4e6 92%,transparent);color:#242126;border-color:transparent}.agent-hero:has(.portfolio-hero.dark) .masthead nav{background:color-mix(in srgb,#15171A 88%,transparent);color:#f3f4f4}}
   @media(max-width:680px){.study{width:min(46rem,calc(100% - 36px));padding-top:36px}.study h1{font-size:clamp(34px,10vw,46px);letter-spacing:-.02em;line-height:1.02}.study-bar{flex-wrap:wrap;gap:8px 14px}.study-bar .brand{width:100%;margin:0}.study-clips{grid-template-columns:1fr;max-width:280px}.shot-frame{height:140px}.study-shots.is-wrap figure{flex-basis:calc(50% - 6px);max-width:calc(50% - 6px)}.project-preview{height:165px}.project-preview img{height:165px}.project-preview.is-feature,.project-preview.is-feature img{height:220px}}
 }

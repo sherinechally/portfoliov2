@@ -169,6 +169,16 @@
   width: 100%;
   background: #fbf4e6;
 }
+.agent-page .portfolio-hero {
+  height: 100%;
+  min-height: 100%;
+}
+.agent-page:has(.portfolio-hero.dark) {
+  background: #15171a;
+}
+.agent-page:has(.portfolio-hero.dark) .agent-back {
+  color: #f3f4f4;
+}
 .agent-back {
   position: absolute;
   z-index: 20;

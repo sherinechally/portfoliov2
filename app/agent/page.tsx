@@ -1,17 +1,17 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
-import { PromptBondScene } from '@/components/ui/prompt-bond'
+import { PortfolioHero } from '@/components/ui/portfolio-hero'
 
 export const metadata: Metadata = {
-  title: 'Prompt Bond — Sherine Chally',
-  description: 'An illustrative prompt lifecycle. A thought bonds with memory, teammates, and the work that stays.',
+  title: 'Guide — Sherine Chally',
+  description: 'A guide to the portfolio. Ask for a short tour of the studies, the safety work, or the experience.',
 }
 
 export default function AgentPage() {
   return (
     <div className="agent-page">
-      <Link href="/" className="agent-back">← Portfolio</Link>
-      <PromptBondScene />
+      <PortfolioHero />
+      <Link href="/#projects" className="agent-back">The studies ↓</Link>
     </div>
   )
 }

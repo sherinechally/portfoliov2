@@ -871,12 +871,12 @@ const IDLE_MS=9000;
 /** Something that lives in the environment around the panel: a memory, a teammate, a subagent, a report. */
 type Kind='memory'|'file'|'skill'|'teammate'|'subagent'|'report';
 type Thing={kind:Kind;title:string;sub:string;icon?:string;initials?:string};
-const mem=(title:string,sub:string):Thing=>({kind:'memory',title,sub,icon:'brain'});
-const mate=(title:string,initials:string,sub:string):Thing=>({kind:'teammate',title,sub,initials});
-const bot=(title:string,sub:string):Thing=>({kind:'subagent',title,sub,icon:'bot'});
-const rep=(title:string,sub:string):Thing=>({kind:'report',title,sub,icon:'file-text'});
-const file=(title:string,sub:string):Thing=>({kind:'file',title,sub,icon:'file'});
-const skill=(title:string,sub:string):Thing=>({kind:'skill',title,sub,icon:'sparkles'});
+export const mem=(title:string,sub:string):Thing=>({kind:'memory',title,sub,icon:'brain'});
+export const mate=(title:string,initials:string,sub:string):Thing=>({kind:'teammate',title,sub,initials});
+export const bot=(title:string,sub:string):Thing=>({kind:'subagent',title,sub,icon:'bot'});
+export const rep=(title:string,sub:string):Thing=>({kind:'report',title,sub,icon:'file-text'});
+export const file=(title:string,sub:string):Thing=>({kind:'file',title,sub,icon:'file'});
+export const skill=(title:string,sub:string):Thing=>({kind:'skill',title,sub,icon:'sparkles'});
 /** One environment, shared by every story: the things that float around the panel before anything is asked. */
 const T={
  decisions:mem('team decisions','12 notes'),launchNotes:mem('last launch notes','kept three weeks ago'),changelog:mem('changelog','34 commits'),
@@ -888,7 +888,8 @@ const T={
  launchSkill:skill('launch skill','plans a launch'),notesSkill:skill('release-notes skill','writes the notes'),summarySkill:skill('summary skill','sums up a week'),debugSkill:skill('debugging skill','reads a failure'),
 };
 /** A story: what is recalled, woven in, reached, replied, kept and noticed. `{0}`/`{1}` in a line are the things pulled in, set in bold. */
-type Story={prompt:string;memories:[Thing,Thing];woven:[Thing,Thing];agents:[Thing,Thing];reach:string;kept:Thing;report:Thing;reply:[string,string,string];noticed:string;automation:string};
+export type Story={prompt:string;memories:[Thing,Thing];woven:[Thing,Thing];agents:[Thing,Thing];reach:string;kept:Thing;report:Thing;reply:[string,string,string];noticed:string;automation:string;overview?:{title:string;line:string;href:string}[];href?:string;keywords?:string[]};
+export type GuideThing = Thing
 /** Illustrative conversations, one per thought. Each one's first memory is what the one before it kept. */
 export const stories:Story[]=[
  {prompt:'Plan our next launch.',memories:[T.decisions,T.launchNotes],woven:[T.instructions,T.launchSkill],agents:[T.mira,T.dates],reach:'Handed the timeline to {0}; {1} is checking the dates.',
@@ -900,7 +901,6 @@ export const stories:Story[]=[
  {prompt:'Why did the deploy fail?',memories:[T.deployLog,T.runbook],woven:[T.instructions,T.debugSkill],agents:[T.sam,T.trace],reach:'Asked {0} to check the cluster; {1} is reading the trace.',
   kept:T.cause,report:rep('Incident report','expired token, 401'),reply:['The deploy failed because the registry token had expired.','I recalled the runbook, and the trace reader confirmed the same 401.','Sam is rotating the token, and the incident report is filed so it never repeats.'],noticed:'Deploys fail this way now and then.',automation:'Watch every deploy for it?'},
 ];
-const storyAt=(run:number)=>stories[run%stories.length];
 type Part={t:string;b?:boolean};
 const fill=(template:string,names:string[]):Part[]=>template.split(/(\{\d\})/).filter(Boolean).map(p=>{const m=/^\{(\d)\}$/.exec(p);return m?{t:names[+m[1]],b:true}:{t:p};});
 /** The work rows: one plain sentence each, with the things that were pulled in set in bold. */
@@ -928,8 +928,8 @@ const BASE:Env=[T.decisions,T.mira,T.launchNotes,T.instructions,T.changelog,T.da
 const slotOf=(env:Env,title:string)=>env.findIndex(t=>t?.title===title);
 type Played={s:Story;upTo:number};
 /** The environment after the stories played so far and `upTo` beats of the current one. Pure, so stills, seeks and steps agree. */
-function envFor(played:Played[],current:Story,upTo:number):Env{
- const env=BASE.slice(),born=env.map((t,i)=>t?i:-1);let tick=SLOTS;const need=new Set<string>();
+function envFor(base:Env,played:Played[],current:Story,upTo:number):Env{
+ const env=base.slice(),born=env.map((t,i)=>t?i:-1);let tick=SLOTS;const need=new Set<string>();
  const put=(th:Thing)=>{
   if(slotOf(env,th.title)>=0)return;
   let slot=env.findIndex(t=>!t);
@@ -1467,8 +1467,7 @@ function release(w:World,L:Layout,env:Env,s:Story):Beat{
 /** When each beat's row lands (seconds into the beat), so a stop can tell what was already reached. */
 const LANDED:Record<number,number>={3:2.8,4:1.2,5:.4,6:0,7:.85,8:1.4};
 /** `again` is true for every thought after the first (an earlier exchange is folded), whatever story it plays. */
-function buildBeat(beat:number,w:World,L:Layout,run:number,sizes:Size[],again:boolean,env:Env,fresh:number[]):Beat|null{
- const s=storyAt(run);
+function buildBeat(beat:number,w:World,L:Layout,s:Story,sizes:Size[],again:boolean,env:Env,fresh:number[]):Beat|null{
  switch(beat){
   case 1:return bond(w,L);
   case 2:return launch(w,L,again,fresh);
@@ -1489,7 +1488,13 @@ type Fold={prompt:string;kept:string};
 const UiContext=React.createContext(1);
 /** Keys and focus belong to a story when they come from inside it (or its scene), or from the page itself. */
 function ownsKeys(stage:HTMLElement|null,target:Element|null){const host=stage?.closest('[data-slot=prompt-bond]')??stage;return !target||target===document.body||target===document.documentElement||!host||host.contains(target);}
-function PromptBondImpl({moving,quiet}:{moving:boolean;active?:boolean;quiet:boolean}){
+export type PortfolioGuide={stories:Story[];base:Env;headline:readonly[string,string];placeholder?:string};
+function PromptBondImpl({moving,quiet,guide,onGuide}:{moving:boolean;active?:boolean;quiet:boolean;guide?:PortfolioGuide;onGuide?:(story:Story)=>void}){
+ const guideRef=React.useRef<PortfolioGuide|null>(guide??null);
+ guideRef.current=guide??null;
+ const guideStories=guide?.stories??stories;
+ const guideBase=guide?.base??BASE;
+ const storyAt=(run:number)=>guideStories[run%guideStories.length];
  const [beat,setBeat]=React.useState(0);
  const [prompt,setPrompt]=React.useState('');
  const [sent,setSent]=React.useState('');
@@ -1518,9 +1523,9 @@ function PromptBondImpl({moving,quiet}:{moving:boolean;active?:boolean;quiet:boo
  const story=storyAt(run),lastFold=folds[folds.length-1];
  const upTo=beat===LAST&&stopped?stoppedAt:beat;
  // the environment follows the thread: every story played so far, then this one up to the current beat
- const played=React.useMemo(():Played[]=>folds.flatMap(f=>{const s=stories.find(x=>x.prompt===f.prompt);return s?[{s,upTo:f.kept?LAST:2}]:[];}),[folds]);
- const env=React.useMemo(()=>envFor(played,story,upTo),[played,story,upTo]);
- const fresh=React.useMemo(()=>beat===2?freshBetween(envFor(played,story,1),env):[],[played,story,env,beat]);
+ const played=React.useMemo(():Played[]=>folds.flatMap(f=>{const s=guideStories.find(x=>x.prompt===f.prompt);return s?[{s,upTo:f.kept?LAST:2}]:[];}),[folds,guideStories]);
+ const env=React.useMemo(()=>envFor(guideBase,played,story,upTo),[guideBase,played,story,upTo]);
+ const fresh=React.useMemo(()=>beat===2?freshBetween(envFor(guideBase,played,story,1),env):[],[guideBase,played,story,env,beat]);
  const state=React.useRef({moving,quiet,beat,prompt,run,sent,stopped,folded:folds.length>0,env});
  React.useLayoutEffect(()=>{state.current={moving,quiet,beat,prompt,run,sent,stopped,folded:folds.length>0,env};},[moving,quiet,beat,prompt,run,sent,stopped,folds.length,env]);
  const prevEnv=React.useRef(env);
@@ -1637,7 +1642,8 @@ function PromptBondImpl({moving,quiet}:{moving:boolean;active?:boolean;quiet:boo
   const first=!layout.current;layout.current=L;setCompact(!L.roomy);
   if(L.headFit)stage.current.style.setProperty('--headline-fit',`${L.headFit.toFixed(1)}px`);else stage.current.style.removeProperty('--headline-fit');
   const w=world.current,{beat:b,stopped:st,folded,env:ev}=state.current;
-  if(b===0)restPose(w,L,roam.current,ev);else if(b===1)bondedPose(w,L,roam.current,ev);else panelPose(w,L,roam.current,b===LAST&&st?reached.current:b,folded,ev,storyAt(state.current.run));
+  const list=guideRef.current?.stories??stories;
+  if(b===0)restPose(w,L,roam.current,ev);else if(b===1)bondedPose(w,L,roam.current,ev);else panelPose(w,L,roam.current,b===LAST&&st?reached.current:b,folded,ev,list[state.current.run%list.length]);
   if(first||b>0)setReady(v=>v+1);
  },[]);
  /* The caption sits under the theatre in a centred column: if its height changes (a state the fixed height did not foresee, a
@@ -1683,7 +1689,7 @@ function PromptBondImpl({moving,quiet}:{moving:boolean;active?:boolean;quiet:boo
   });
   // a slot whose thing changed since the last beat: hidden if this beat surfaces it, otherwise simply there
   env.forEach((th,i)=>{if(th?.title!==prevEnv.current[i]?.title)w.nodes[i].o=th&&beat!==2&&beat!==7?1:0;});prevEnv.current=env;
-  const built=buildBeat(beat,w,L,run,sizes,folds.length>0,env,fresh);
+  const built=buildBeat(beat,w,L,story,sizes,folds.length>0,env,fresh);
   // the settle starts from the still of whatever was reached (a stop lets the rest go), then releases what was held
   if(beat===LAST)panelPose(w,L,roam.current,stopped?reached.current:LAST,folds.length>0,env,story);
   if(!built){if(beat===0)restPose(w,L,roam.current,env);return;}
@@ -1709,17 +1715,21 @@ function PromptBondImpl({moving,quiet}:{moving:boolean;active?:boolean;quiet:boo
   if(typing.current){const ty=typing.current;typing.current=null;setPrompt(ty.text);window.setTimeout(()=>startRef.current(),40);return;}
   if(!text.trim()){typeThenStart(nextPrompt(),true);return;}
   // a thought the page typed itself, interrupted part-way, is completed rather than sent as a fragment
-  const partial=!typed.current?stories.find(s=>s.prompt.startsWith(text)&&s.prompt!==text):undefined;
+  const partial=!typed.current?guideStories.find(s=>s.prompt.startsWith(text)&&s.prompt!==text):undefined;
   if(partial){typeThenStart(partial.prompt,true);return;}
   typed.current=false;setNoted(false);setPicked(null);input.current?.blur();
-  // a thought that matches one of the stories plays that story; anything else plays the next one in the cycle
-  const chosen=stories.findIndex(s=>s.prompt===text.trim());
-  if(b===0){if(chosen>=0)setRun(chosen);setSent(text.trim());setBeat(1);return;}
+  // a thought that matches one of the stories plays that story; a keyword match does too. Anything else plays the next one in the cycle, or the first guide when this scene is a portfolio guide.
+  const exact=guideStories.findIndex(s=>s.prompt===text.trim());
+  const q=text.trim().toLowerCase();
+  let keyword=-1,keywordScore=0;
+  if(exact<0)guideStories.forEach((s,i)=>{(s.keywords??[]).forEach(word=>{if(word&&q.includes(word)&&(word.length>keywordScore)){keywordScore=word.length;keyword=i;}});});
+  const chosen=exact>=0?exact:keyword;
+  if(b===0){if(chosen>=0)setRun(chosen);else if(guideStories.some(s=>s.keywords?.length))setRun(0);setSent(text.trim());setBeat(1);return;}
   // a later thought: the last exchange folds away and the new one launches into the same panel
   const previous=storyAt(state.current.run);
   setFolds(f=>[...f,{prompt:state.current.sent,kept:state.current.stopped?'':previous.kept.title}].slice(-3));
   if(still||!live)setSent(text.trim());else pending.current=text.trim();
-  setStopped(false);setRun(r=>chosen>=0?chosen:r+1);setBeat(2);
+  setStopped(false);setRun(r=>chosen>=0?chosen:guideStories.some(s=>s.keywords?.length)?0:r+1);setBeat(2);
  },[typeThenStart]);
  React.useLayoutEffect(()=>{startRef.current=start;},[start]);
  /* The send button is a stop button while the organism works: what was reached stays, the rest is let go. A row that has
@@ -1754,7 +1764,7 @@ function PromptBondImpl({moving,quiet}:{moving:boolean;active?:boolean;quiet:boo
 
  const next=()=>{controls.current?.complete();setBeat(b=>Math.min(LAST,b+1));};
  const back=()=>{controls.current?.complete();setBeat(b=>Math.max(1,b-1));};
- const acceptSuggestion=()=>{setNoted(true);const c=controls.current;if(c&&c.time<4.05)c.time=4.05;if(!moving||quiet)paintSoon();};
+ const acceptSuggestion=()=>{setNoted(true);const c=controls.current;if(c&&c.time<4.05)c.time=4.05;if(!moving||quiet)paintSoon();onGuide?.(story);};
  /* A picked thought shrinks away as it is typed quickly into the field and sent. */
  const pick=(text:string)=>{typing.current=null;typed.current=false;setPicked(text);typeThenStart(text,true);};
  const onPointer=(e:React.PointerEvent)=>{const s=stage.current?.getBoundingClientRect();if(!s)return;pointer.current={x:e.clientX-s.left,y:e.clientY-s.top};};
@@ -1762,7 +1772,7 @@ function PromptBondImpl({moving,quiet}:{moving:boolean;active?:boolean;quiet:boo
  const ui=React.useContext(UiContext);
  const cue=beat===8&&noted?'Noted. It will be there next time.':beat===LAST&&stopped?'Stopped. Whenever you’re ready.':beats[beat].cue;
  const composing=beat===0||beat===LAST,working=bonded&&!composing;
- const suggestions=beat===0?stories.slice(0,3).map(s=>s.prompt):beat===LAST?[storyAt(run+1).prompt]:[];
+ const suggestions=beat===0?guideStories.slice(0,3).map(s=>s.prompt):beat===LAST?[storyAt(run+1).prompt]:[];
  React.useEffect(()=>{if(composing&&matchMedia('(hover:hover) and (pointer:fine)').matches)requestAnimationFrame(()=>{if(ownsKeys(stage.current,document.activeElement))input.current?.focus({preventScroll:true});});
  },[composing]);
  const renderParts=(ps:Part[])=><span className="chat-row-text">{ps.map((p,j)=>p.b?<b key={j}>{p.t}</b>:<span key={j}>{p.t}</span>)}</span>;
@@ -1777,8 +1787,8 @@ function PromptBondImpl({moving,quiet}:{moving:boolean;active?:boolean;quiet:boo
    </span>;})}
   </div>
   <div className="prompt-title"><div className="prompt-headline" role="heading" aria-level={1}>
-   <VariableProximity className="headline-part headline-one" text="Every prompt." radius={Math.round(160*ui)} fromWeight={620} toWeight={800} paused={!moving}/>
-   <VariableProximity className="headline-part headline-two" text="A little more alive." radius={Math.round(160*ui)} fromWeight={340} toWeight={700} paused={!moving}/>
+   <VariableProximity className="headline-part headline-one" text={guide?.headline[0]??'Every prompt.'} radius={Math.round(160*ui)} fromWeight={620} toWeight={800} paused={!moving}/>
+   <VariableProximity className="headline-part headline-two" text={guide?.headline[1]??'A little more alive.'} radius={Math.round(160*ui)} fromWeight={340} toWeight={700} paused={!moving}/>
   </div></div>
   <div className="prompt-theatre" role="group" aria-label="An illustrative prompt lifecycle">
    <div className="chat-panel" ref={panel} data-open="false" inert>
@@ -1790,18 +1800,19 @@ function PromptBondImpl({moving,quiet}:{moving:boolean;active?:boolean;quiet:boo
     <div className="chat-reply" ref={el=>{rowRefs.current[4]=el;}}><span className="chat-glyph" aria-hidden="true"/><div className="chat-bubble chat-bubble-reply" ref={reply}><span className="chat-typing" aria-hidden="true"><i/><i/><i/></span><p className="reply-text">{story.reply.map((line,j)=><span key={j} className="reply-line">{line}{j<2?' ':''}</span>)}</p><span className="response-check"><AnimatedIcon name="check" preset="draw" active={checkOn} size="sm"/></span></div></div>
     <ul className="chat-work">
      <li className="chat-row" data-tone="kept" ref={el=>{rowRefs.current[5]=el;}}><span className="chat-row-glyph"><AnimatedIcon name="bookmark" preset={ROW_PRESET[5]} active={glyphOn[5]} size="sm"/></span>{renderParts(rows[5])}</li>
-     <li className="chat-row chat-row-action" data-tone="automation" ref={el=>{rowRefs.current[6]=el;}}><span className="chat-row-glyph"><AnimatedIcon name={ROW_ICONS[6]} preset={ROW_PRESET[6]} active={glyphOn[6]} size="sm"/></span>{renderParts(rows[6])}<Button className="bud-button" onClick={acceptSuggestion} disabled={noted}>{noted&&<AnimatedIcon name="check" preset="auto" active size="sm"/>}{noted?'Automation saved':story.automation}</Button></li>
+     <li className="chat-row chat-row-action" data-tone="automation" ref={el=>{rowRefs.current[6]=el;}}><span className="chat-row-glyph"><AnimatedIcon name={ROW_ICONS[6]} preset={ROW_PRESET[6]} active={glyphOn[6]} size="sm"/></span>{renderParts(rows[6])}<Button className="bud-button" onClick={acceptSuggestion} disabled={noted}>{noted&&<AnimatedIcon name="check" preset="auto" active size="sm"/>}{noted?(story.href?'On your way':'Automation saved'):story.automation}</Button></li>
     </ul>
    </div>
    <form className="living-prompt" ref={form} data-has-text={composing&&prompt.trim().length>0} onSubmit={e=>{e.preventDefault();start();}}>
     <span className="prompt-prefix" aria-hidden="true">›</span>
-    <InputControl ref={input} aria-label="Your prompt" value={prompt} maxLength={80} placeholder={beat===0?'Type a thought…':beat===LAST?'Next thought…':undefined} readOnly={!composing} onChange={e=>{typed.current=e.target.value.length>0;setPrompt(e.target.value);}} onKeyDown={e=>{if(e.nativeEvent.isComposing&&e.key==='Enter')e.preventDefault();}}/>
+    <InputControl ref={input} aria-label="Your prompt" value={prompt} maxLength={80} placeholder={beat===0?(guide?.placeholder??'Type a thought…'):beat===LAST?'Next thought…':undefined} readOnly={!composing} onChange={e=>{typed.current=e.target.value.length>0;setPrompt(e.target.value);}} onKeyDown={e=>{if(e.nativeEvent.isComposing&&e.key==='Enter')e.preventDefault();}}/>
     <Button type={working?'button':'submit'} className="prompt-send" data-state={working?'stop':'send'} disabled={beat===1} onClick={working?stop:undefined} aria-label={working?'Stop working':beat===LAST?'Send another thought':'Start the bond'}>
      <span className="send-glyph"><AnimatedIcon name="arrow-right" size="sm"/></span><span className="stop-glyph"><i/></span>
     </Button>
    </form>
   </div>
   <div className="prompt-caption">
+   {story.overview&&beat>=6&&beat<LAST&&<div className="guide-sheet" role="navigation" aria-label="Quick overview">{story.overview.map(item=><a key={item.href+item.title} href={item.href}><b>{item.title}</b><span>{item.line}</span></a>)}</div>}
    {suggestions.length>0&&<div className="prompt-thoughts" role="group" aria-label="Thoughts to try"><span className="thoughts-label">{beat===0?'or pick a thought':'next'}</span>{suggestions.map((s,i)=><Button key={s} className="thought" style={{'--i':i} as React.CSSProperties} data-picked={picked===s} onClick={()=>pick(s)}><i className="thought-tail" aria-hidden="true"><b/><b/></i>{s}</Button>)}</div>}
    <TextReveal as="p" text={cue} stagger={24} duration={440} aria-live="polite" aria-atomic="true"/>
    {beat===0?<Button className="enter-invitation" onClick={start}>Press <kbd>Enter ↵</kbd></Button>
@@ -1849,11 +1860,15 @@ function BondField({mode,moving}:{mode:SceneMode;moving:boolean}){
 export type PromptBondSceneProps=Omit<React.ComponentProps<'div'>,'children'>&{
  /** Called by the theme toggle. Leave it out and the toggle switches the page: data-mode on <html>, mirrored onto the `dark` class. */
  onModeChange?:(mode:SceneMode)=>void;
+ /** Portfolio guide: the stories, the things floating around the prompt, and the headline. */
+ guide?:PortfolioGuide;
+ /** The offer button at the end of a guide story. */
+ onGuide?:(story:Story)=>void;
 };
 /** The whole hero: the shader field (shown crisp), the headline, the story, and Replay, Pause and the theme toggle.
  * It fills its parent (give the parent a height). Dark follows the page: the `dark` class or data-mode="dark" on an ancestor. Motion
  * stops for reduced motion, a hidden tab, a scene scrolled out of view, and the Pause button; the story stays complete without it. */
-function PromptBondSceneImpl({onModeChange,className,...props}:PromptBondSceneProps){
+function PromptBondSceneImpl({onModeChange,className,guide,onGuide,...props}:PromptBondSceneProps){
  const host=React.useRef<HTMLDivElement>(null);
  const {enabled,inView}=useMotionVisibility(host);
  const [paused,setPaused]=React.useState(false),[replayKey,setReplayKey]=React.useState(0);
@@ -1892,7 +1907,7 @@ function PromptBondSceneImpl({onModeChange,className,...props}:PromptBondScenePr
  return <div {...props} ref={host} data-slot="prompt-bond" className={cn('bond-scene',className)}>
   <div className="bond-demo" data-moving={moving}>
    <BondField mode={mode} moving={moving}/>
-   {ui!==null&&<UiContext.Provider value={ui}><PromptBond key={replayKey} moving={moving} active={moving} quiet={!enabled}/></UiContext.Provider>}
+   {ui!==null&&<UiContext.Provider value={ui}><PromptBond key={replayKey} moving={moving} active={moving} quiet={!enabled} guide={guide} onGuide={onGuide}/></UiContext.Provider>}
    <div className="bond-bottom" role="group" aria-label="Scene controls">
     <div className="bond-motion">
      <Button className="replay-button" onClick={()=>setReplayKey(k=>k+1)}><AnimatedIcon name="play" size="sm"/>Replay</Button>
@@ -2172,7 +2187,8 @@ color-scheme:dark;
 /* The field paints over the scene's own surface and under the story, as on cojeev.com, where the moving field is shown crisp,
  * with no frost or clearing over it. */
 /* The bar: the motion controls on the left, the theme on the right. */
-.bond-bottom{position:absolute;z-index:8;bottom:0;left:0;right:0;height:calc(92px * var(--ui,1));display:grid;grid-template-columns:1fr 1fr;align-items:center;gap:calc(12px * var(--ui,1));padding:0 max(32px,4.5%)}
+.bond-bottom{position:absolute;z-index:8;bottom:0;left:0;right:0;height:calc(92px * var(--ui,1));display:grid;grid-template-columns:1fr 1fr;align-items:center;gap:calc(12px * var(--ui,1));padding:0 max(32px,4.5%);pointer-events:none}
+.bond-bottom .v-btn{pointer-events:auto}
 .bond-motion{display:flex;align-items:center;gap:calc(4px * var(--ui,1));justify-self:start}
 .bond-bottom>.v-theme-toggle{justify-self:end}
 .bond-bottom .v-btn[data-slot]{height:calc(40px * var(--ui,1));min-height:calc(40px * var(--ui,1));font-size:calc(14px * var(--ui,1))}
@@ -2326,6 +2342,13 @@ color-scheme:dark;
 /* The caption keeps the height of its tallest state (thoughts, cue, invitation), so the theatre above it never moves between beats
  * and the membrane's measured geometry stays true. */
 :where(.prompt-story) .prompt-caption{text-align:center;height:calc(124px * var(--u));min-height:0;padding-top:calc(6px * var(--u));box-sizing:border-box;position:relative;z-index:5;display:flex;flex-direction:column;align-items:center}
+:where(.prompt-story) .prompt-caption:has(.guide-sheet){height:auto;max-height:none;overflow:visible}
+:where(.prompt-story) .guide-sheet{display:grid;grid-template-columns:1fr 1fr;gap:calc(6px * var(--u)) calc(10px * var(--u));width:min(760px,94%);margin:0 auto calc(8px * var(--u));text-align:left}
+:where(.prompt-story) .guide-sheet a{display:flex;flex-direction:column;gap:1px;min-width:0;padding:calc(6px * var(--u)) calc(8px * var(--u));border-radius:12px;background:var(--field-glass,#fbf4e6cc);box-shadow:inset 0 0 0 1px var(--field-edge,#24212622);color:var(--v-text);text-decoration:none}
+:where(.prompt-story) .guide-sheet a b{font:700 calc(11px * var(--u))/1.25 var(--font-text)}
+:where(.prompt-story) .guide-sheet a span{font:500 calc(10px * var(--u))/1.3 var(--font-text);color:var(--v-text-2)}
+:where(.prompt-story) .guide-sheet a:hover{box-shadow:inset 0 0 0 1px var(--v-brand)}
+@container prompt-bond (max-width:700px){:where(.prompt-story) .prompt-caption:has(.guide-sheet){max-height:calc(220px * var(--u));overflow:auto}:where(.prompt-story) .guide-sheet{grid-template-columns:1fr}}
 :where(.prompt-story) .prompt-caption>p{margin:0 calc(18px * var(--u)) calc(10px * var(--u));font-size:calc(13px * var(--u));line-height:1.5;color:var(--v-text-2)}.prompt-story[data-beat="1"] .prompt-caption>p{animation:pb-cue-late 2.4s both}
 /* Thoughts to pick float under the field like small thought bubbles; one click sends them. */
 :where(.prompt-story) .prompt-thoughts{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:calc(8px * var(--u)) calc(10px * var(--u));margin:calc(4px * var(--u)) calc(16px * var(--u)) calc(14px * var(--u))}
