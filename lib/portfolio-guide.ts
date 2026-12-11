@@ -117,7 +117,7 @@ const stories: Story[] = [
 ]
 
 export const portfolioGuide: PortfolioGuide = {
-  headline: ['Get to know me.', 'A short tour.'],
+  headline: ['Start here.', "I'll show you around."],
   placeholder: 'Ask about the work…',
   stories,
   base,
