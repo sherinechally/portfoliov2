@@ -84,6 +84,7 @@ export const portfolio = {
       href: 'https://github.com/sherinechally/ReflectiveHybridRAGforRecommendation',
       details: ['Improved Hit Rate@1 from 12.5% to 37.5% on the Agent Society Goodreads benchmark.', 'Combined dense and sparse retrieval, then added a sidecar reflection layer so the model reasons from a taste profile instead of raw logs alone.'],
       previews: [
+        { src: '/projects/rag/preview.png', alt: 'An orange particle field inside a wireframe cube, the cover for the reflective hybrid RAG study.', fit: 'cover' },
         { src: '/projects/rag/architecture.jpg', alt: 'System architecture slide: memory, reflection, and reasoning.', fit: 'contain' },
         { src: '/projects/rag/sidecar.jpg', alt: 'Sidecar reflection memory workflow.', fit: 'contain' },
         { src: '/projects/rag/results.jpg', alt: 'Hit Rate results for the baseline, raw retrieval, and the reflective agent.', fit: 'contain' },
