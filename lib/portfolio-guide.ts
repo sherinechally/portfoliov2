@@ -14,12 +14,12 @@ const ucla = mem('UCLA MEng', 'data science')
 const resume = file('résumé', 'one page')
 const retrieval = skill('retrieval', 'dense and sparse')
 const hands = skill('robotics', 'point-cloud policy')
-const reader = bot('study reader', 'opens a study')
+const reader = bot('project reader', 'opens a project')
 const checker = bot('safety reader', 'checks the claims')
 const safety = skill('safety', 'approve, then act')
-const studies = file('case studies', 'six writeups')
+const studies = file('projects', 'six writeups')
 const taste = mem('taste profile', 'sidecar memory')
-const brief = mem('project brief', 'six studies')
+const brief = mem('project brief', 'six projects')
 
 const base: (GuideThing | null)[] = [
   rag, robotics, governance, incidents, pruning, moderation, morgan, ucla,
@@ -41,14 +41,14 @@ const stories: Story[] = [
     agents: [reader, checker],
     reach: 'Asked {0} for the writeups; {1} is checking the claims.',
     kept: brief,
-    report: rep('Project overview', 'six studies'),
+    report: rep('Project overview', 'six projects'),
     reply: [
-      'Six studies. Each one is a system, and each one has a number you can check.',
+      'Six projects. Each one is a system, and each one has a number you can check.',
       'Retrieval, a robot policy, a governance layer, a classroom tracker, a pruning poison, and a moderator.',
-      'The cards under this note are the short version. The studies have the rest.',
+      'The cards under this note are the short version. The projects have the rest.',
     ],
     noticed: 'A visitor asks for the short version first.',
-    automation: 'Show the studies',
+    automation: 'Show the projects',
     href: '/#projects',
     overview,
   },
@@ -58,16 +58,16 @@ const stories: Story[] = [
     memories: [governance, rag],
     woven: [studies, safety],
     agents: [reader, checker],
-    reach: 'Pointed {0} at a first study; {1} is checking why it is first.',
+    reach: 'Pointed {0} at a first project; {1} is checking why it is first.',
     kept: brief,
     report: rep('Where to start', 'three doors'),
     reply: [
       'If you want the agent work, start with the governance layer. The agents propose. A person approves.',
-      'If you want retrieval, the reflective RAG study is the one. A taste profile sits beside the raw history.',
-      'The robotics study is the one about keeping the hand moving, then making the policy cheap enough to run.',
+      'If you want retrieval, the reflective RAG project is the one. A taste profile sits beside the raw history.',
+      'The robotics project is the one about keeping the hand moving, then making the policy cheap enough to run.',
     ],
     noticed: 'Three doors, not six at once.',
-    automation: 'Open the governance study',
+    automation: 'Open the governance project',
     href: '/projects/agentic-ai-governance',
     overview: overview.filter((item) => /Governance|RAG|Chunking/.test(item.title)),
   },
@@ -77,16 +77,16 @@ const stories: Story[] = [
     memories: [governance, moderation],
     woven: [studies, safety],
     agents: [checker, reader],
-    reach: 'Asked {0} to check the claims; {1} is opening the studies.',
-    kept: mem('safety brief', 'four studies'),
-    report: rep('Safety map', 'four studies'),
+    reach: 'Asked {0} to check the claims; {1} is opening the projects.',
+    kept: mem('safety brief', 'four projects'),
+    report: rep('Safety map', 'four projects'),
     reply: [
-      'The safety work is four studies, not one slogan.',
+      'The safety work is four projects, not one slogan.',
       'Agents can propose a refund, and a person still approves it. A supervisor reads the thread before the chatbot answers.',
       'A tracker for teachers of teenagers, and a poison that stays quiet until the network is pruned.',
     ],
     noticed: 'Safety here is a control you can point at.',
-    automation: 'Show those studies',
+    automation: 'Show those projects',
     href: '/#projects',
     overview: overview.filter((item) => /Governance|Incident|Prun|Moderation/.test(item.title)),
   },
@@ -101,16 +101,16 @@ const stories: Story[] = [
     report: rep('Experience note', '3.5 years, then UCLA'),
     reply: [
       'Three and a half years at Morgan Stanley, from analyst to Software Engineer II.',
-      'Then the UCLA MEng in data science. That is where these studies come from.',
-      'The résumé is the one-page version. The studies are the part I would walk you through.',
+      'Then the UCLA MEng in data science. That is where these projects come from.',
+      'The résumé is the one-page version. The projects are the part I would walk you through.',
     ],
-    noticed: 'The work history and the studies are the same person.',
+    noticed: 'The work history and the projects are the same person.',
     automation: 'See the experience',
     href: '/#experience',
     overview: [
       { title: 'Morgan Stanley', line: '3.5 years, analyst to Software Engineer II.', href: '/#experience' },
       { title: 'UCLA', line: 'MEng in Data Science, in progress.', href: '/#education' },
-      { title: 'Toolkit', line: 'The languages and systems the studies sit on.', href: '/#skills' },
+      { title: 'Toolkit', line: 'The languages and systems the projects sit on.', href: '/#skills' },
       { title: 'Contact', line: portfolio.email, href: '/#contact' },
     ],
   },

@@ -153,7 +153,7 @@ export default function OverprintSwarmTemplate() {
           <header className="masthead">
             <a href="#top" className="brand">SHERINE CHALLY<span>®</span></a>
             <nav aria-label="Main navigation">{nav.map(([label, href]) => <a href={href} key={href}>{label}</a>)}</nav>
-            <a className="top-contact" href="#projects">THE STUDIES <ArrowDown size={14} /></a>
+            <a className="top-contact" href="#projects">THE PROJECTS <ArrowDown size={14} /></a>
           </header>
           <PortfolioHero />
         </section>
@@ -169,8 +169,8 @@ export default function OverprintSwarmTemplate() {
       </section>
 
       <section className="portfolio-section projects-section works-section" id="projects" aria-label="Selected work">
-        {filter && <div className="project-controls works-filter"><p>Showing studies tagged {filter}.</p><button className="filter-reset" onClick={() => setFilter(null)}>Clear filter · {filter}</button></div>}
-        {visibleProjects.length > 0 ? <WorksWheel key={filter ?? 'all'} className="dark works-wheel" items={wheelItemsFor(visibleProjects)} label="Studies" action="Read" /> : <p className="empty-filter">No projects use that technology. <button onClick={() => setFilter(null)}>Show all projects</button></p>}
+        {filter && <div className="project-controls works-filter"><p>Showing projects tagged {filter}.</p><button className="filter-reset" onClick={() => setFilter(null)}>Clear filter · {filter}</button></div>}
+        {visibleProjects.length > 0 ? <WorksWheel key={filter ?? 'all'} className="dark works-wheel" items={wheelItemsFor(visibleProjects)} label="Projects" action="Read" /> : <p className="empty-filter">No projects use that technology. <button onClick={() => setFilter(null)}>Show all projects</button></p>}
       </section>
 
       <section className="portfolio-section experience-section" id="experience" aria-labelledby="experience-title">
