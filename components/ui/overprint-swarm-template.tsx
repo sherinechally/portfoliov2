@@ -4,7 +4,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import gsap from 'gsap'
 import DottedTrailCursor from '@/components/ui/dotted-trail-cursor'
 import { ScrollTrigger } from 'gsap/ScrollTrigger'
-import { ArrowDown, ArrowDownRight, ArrowRight, ArrowUpRight, Code2, Network, Mail, MapPin, Play, RotateCcw, Sparkles } from 'lucide-react'
+import { ArrowDown, ArrowDownRight, ArrowRight, ArrowUpRight, Code2, Network, Mail, MapPin, Play } from 'lucide-react'
 import { PortfolioHero } from '@/components/ui/portfolio-hero'
 import { WorksWheel, type WorksWheelItem } from '@/components/ui/works-wheel'
 import { portfolio, resumeText } from '@/lib/portfolio-data'
@@ -53,9 +53,8 @@ function SectionHeading({ index, label, title, id }: { index: string; label: str
 export default function OverprintSwarmTemplate() {
   const rootRef = useRef<HTMLDivElement>(null)
   const [filter, setFilter] = useState<string | null>(null)
-  const [quickView, setQuickView] = useState(false)
+  const [quickView] = useState(false)
   const [tourStep, setTourStep] = useState<number | null>(null)
-  const [replay, setReplay] = useState(0)
   const sections = useMemo(() => nav.map(([name, href]) => ({ name, href })), [])
   const visibleProjects = useMemo(() => filter ? portfolio.projects.filter((project) => project.tags.includes(filter)) : portfolio.projects, [filter])
   const resumeHref = `data:text/plain;charset=utf-8,${encodeURIComponent(resumeText())}`
@@ -144,7 +143,7 @@ export default function OverprintSwarmTemplate() {
       }))
     }, root)
     return () => ctx.revert()
-  }, [quickView, replay])
+  }, [quickView])
 
   const startTour = () => {
     setTourStep(0)
@@ -156,12 +155,6 @@ export default function OverprintSwarmTemplate() {
     if (next >= sections.length) { setTourStep(null); return }
     setTourStep(next)
     document.querySelector(sections[next].href)?.scrollIntoView({ behavior: quickView ? 'instant' : 'smooth' })
-  }
-  const replayBuild = () => {
-    setQuickView(false)
-    setTourStep(null)
-    setReplay((current) => current + 1)
-    window.scrollTo({ top: 0, behavior: 'smooth' })
   }
 
   return (
@@ -190,7 +183,7 @@ export default function OverprintSwarmTemplate() {
         </section>
       </div>
 
-      <section className="identity-strip" aria-label="Collaborator disciplines"><span className="eyebrow">A COLLABORATIVE CANVAS</span>{collaborators.map((person) => <span key={person.name} className="identity-item"><i style={{ background: person.color }} />{person.name}<small>{person.task}</small></span>)}<button className="quiet-button" onClick={startTour}><Play size={13} /> Guided tour</button><button className="quiet-button" aria-pressed={quickView} onClick={() => setQuickView((value) => !value)}><Sparkles size={13} /> {quickView ? 'Full experience' : 'Recruiter view'}</button><button className="quiet-button" onClick={replayBuild}><RotateCcw size={13} /> Replay build</button></section>
+      <section className="identity-strip" aria-label="Collaborator disciplines"><span className="eyebrow">A COLLABORATIVE CANVAS</span>{collaborators.map((person) => <span key={person.name} className="identity-item"><i style={{ background: person.color }} />{person.name}<small>{person.task}</small></span>)}<button className="quiet-button" onClick={startTour}><Play size={13} /> Guided tour</button></section>
 
       <section className="portfolio-section about-section" id="about" aria-labelledby="about-title">
         <i className="section-rule" aria-hidden="true" /><SectionHeading index="01" label="THE ENGINEER" title="I build systems that are scalable, intelligent, and trustworthy." id="about-title" />
