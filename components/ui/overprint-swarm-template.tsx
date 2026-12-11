@@ -31,9 +31,11 @@ function Mark({ className = '' }: { className?: string }) {
 function ProjectMedia({ project }: { project: (typeof portfolio.projects)[number] }) {
   const frames = project.previews ?? project.shots
   if (!frames?.length) return <ProjectDiagram kind={project.visual} />
+  const featured = project.visual !== 'robotics'
+  const shown = featured ? frames.slice(0, 1) : frames
   return (
-    <div className={`project-preview${project.visual === 'robotics' ? ' is-dark' : ''}`} style={{ gridTemplateColumns: `repeat(${frames.length}, minmax(0, 1fr))` }} aria-hidden="true">
-      {frames.map((frame) => <img key={frame.src} src={frame.src} alt="" className={'fit' in frame && frame.fit === 'contain' ? 'fit-contain' : undefined} />)}
+    <div className={`project-preview${project.visual === 'robotics' ? ' is-dark' : ''}${featured ? ' is-feature' : ''}`} style={{ gridTemplateColumns: `repeat(${shown.length}, minmax(0, 1fr))` }} aria-hidden="true">
+      {shown.map((frame) => <img key={frame.src} src={frame.src} alt="" className={'fit' in frame && frame.fit === 'contain' ? 'fit-contain' : undefined} />)}
     </div>
   )
 }
