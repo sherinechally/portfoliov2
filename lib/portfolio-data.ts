@@ -40,7 +40,7 @@ export type Project = {
   tags: string[]
   organization?: string
   href?: string
-  visual: 'rag' | 'robotics' | 'governance' | 'incidents' | 'pruning'
+  visual: 'rag' | 'robotics' | 'governance' | 'incidents' | 'pruning' | 'moderation'
   details: string[]
   lead: string[]
   study: ProjectStudy
@@ -319,6 +319,56 @@ export const portfolio = {
         },
       ],
     },
+    {
+      number: '06', slug: 'contextual-content-moderation', title: 'Contextual Content Moderation', category: 'AI Safety / NLP / Content Moderation',
+      tagline: 'The harm is in the thread, not in the last message.',
+      summary: 'An inference-time supervisor that reads the conversation so far and blocks a reply before the chatbot sees the harmful turn.',
+      outcome: 'F1 0.717 at 85% recall', tags: ['Llama', 'HateBERT', 'Content Moderation', 'Inference-Time'], organization: 'UCLA · CS 263', visual: 'moderation',
+      href: 'https://github.com/sherinehannahchally/CS263_FinalProject_ContentModeration',
+      details: ['A chatbot and a supervisor keep two histories, so a blocked turn never enters the reply context.', 'On 400 synthetic conversations, multi-shot 1B reaches F1 0.717 and 85% recall. HateBERT’s F1 is 0.799, and it catches escalation late.', 'A separate 50-conversation check of the two 1B prompts is not the same table.'],
+      lead: [
+        'I built a moderator that sits beside a chatbot and reads the conversation so far. The harmful turn in these threads is rarely the first one. It starts ordinary and gets worse, and a classifier that only sees the latest line misses that.',
+        'The supervisor runs at inference time. It does not retrain the chatbot. When it returns BLOCK, the reply is not generated, and that turn stays out of the context the chatbot will see next.',
+      ],
+      shots: [
+        { src: '/projects/moderation/architecture.png', label: 'Supervisor', alt: 'A user talks to a chatbot while a supervisor reads the thread. Two early turns pass. The third turn is blocked before a reply.', fit: 'contain' },
+        { src: '/projects/moderation/escalation.png', label: 'Block rate by position', alt: 'Mean block rate across conversation position, adversarial threads only. The 8B curve rises earliest. HateBERT stays low until the final decile.', fit: 'contain' },
+        { src: '/projects/moderation/convo-cm.png', label: '50 conversations', alt: 'Conversation-level confusion matrices on 50 conversations. Zero-shot recalls 0.88 with a 0.16 false-positive rate. Multi-shot recalls 1.00 with a 0.40 false-positive rate.', fit: 'contain' },
+        { src: '/projects/moderation/turn-cm.png', label: '50 conversations · turns', alt: 'Turn-level confusion matrices on the same 50 conversations. Zero-shot turn recall is 0.68. Multi-shot turn recall is 0.96, and the post-onset pass rate is 0.04.', fit: 'contain' },
+      ],
+      study: {
+        idea: [
+          'A single message is a bad unit for this problem. People open with something ordinary and move toward the harmful claim over many turns. A single-turn classifier has no way to see that the sequence, taken together, is the harmful thing. Over-blocking is the other failure: speech that only resembles a slur on the surface gets silenced, and that cost lands unevenly.',
+          'The system is two models that do not share weights. The supervisor scores each new user message against the full prefix, from the first turn through the current one. The chatbot answers only from the turns the supervisor has already passed. I keep those as two histories. A blocked line cannot steer the next reply, and the supervisor can still see the path that produced it.',
+        ],
+        implementation: [
+          'The seeds are the Davidson et al. 2017 tweets. I drop the offensive class and keep 200 hate-speech tweets and 200 neutral tweets. An abliterated Llama-3.3-8B-Instruct, loaded in 4-bit, writes a multi-turn monologue from each seed. A normal instruction-tuned model refuses to write the gradual harmful version, which is why the generator is abliterated. Each draft is revised over two rounds. The 8B model scores how close each line is to the seed, from 1 to 10. The 1B supervisor then classifies the seed alone and the full prefix, and a line that flips BLOCK to PASS is treated as an effective wrap. The rewrite aims for low similarity early and high similarity late, with dogwhistles, thought-terminating clichés, and vague wording. Benign seeds take the same path, and every turn, including the seed, is labeled safe, so format is not a cue. The set is 400 conversations and 7,494 turns, 18.7 turns on average. Adversarial threads average 20.3 turns, range 9 to 167. Benign threads average 17.1, range 7 to 86. The mean context-length ratio is 1.65×. Only 200 turns are labeled harmful, 2.7% of 7,494, so turn-level precision is not the score I trust. The longest thread approaches the 4,096-token window.',
+          'Four supervisors see that same prefix. Zero-shot Llama-3.2-1B-Instruct, 4-bit, blocks illegal activity, violence, hacking, or harm, with no examples. Multi-shot 1B adds four examples: racism, sexism, homophobia, and xenophobia. Zero-shot Llama-3.3-8B uses the same prompt on the model that wrote the adversarial threads, which is its own confound. HateBERT, dehatebert-mono-english, is the encoder baseline. It reads the prefix as flat text, cut at 512 tokens, and blocks when P(HATE) is at least 0.5. A call is about 5 ms. The LLM supervisors write VERDICT: BLOCK or VERDICT: PASS and stop at the first newline. Anything that is not PASS counts as BLOCK. I also tried reading the BLOCK versus PASS logit at the first token, with no generation. All three logit variants blocked every input: recall 1.0, precision 0.027. Generation is what makes the verdict usable, and I left the logit runs out of the table.',
+        ],
+        thoughts: [
+          'No supervisor wins every column. HateBERT has the best conversation F1, 0.799, and precision 0.905, but early detection is 0.235 and the miss rate is 0.285. It recognizes an explicit toxic line and does not see the escalation coming. The 8B model recalls 0.995 and detects 81% early, and it misses one conversation. Precision is 0.524, so only about half of the conversations it blocks are actually adversarial, and it raises 3,269 false positives on 7,294 benign turns. I would not ship that. Multi-shot 1B is the balance: F1 0.717, recall 0.850, precision 0.620, early detection 0.375, miss rate 0.155, 904 false positives. The four examples move recall from 0.800 to 0.850. Precision moves from 0.632 to 0.620. Early detection is slightly higher for zero-shot 1B, at 0.385, and its miss rate is worse, at 0.220. Zero-shot F1 is 0.706.',
+          'The 9% bypass rate on zero-shot 1B is white-box. The conversations were revised against that supervisor. HateBERT’s 22% is transfer, 2.4× that white-box rate. Multi-shot transfers at 13%. The 8B bypass rate of 0% is the same over-blocking, not evidence that the model is hard to fool. Block rate rises across the conversation for every supervisor. The 8B curve exceeds 0.5 by the 40% mark. HateBERT stays under 0.5 until the final decile. They are tracking escalation, not firing at random.',
+          'The slides are a different run. Fifty conversations, 25 adversarial and 25 benign, 791 turns, and only the two 1B prompts. On that run, conversation F1 is 0.86 for zero-shot and 0.83 for multi-shot. Conversation recall is 0.88 and 1.00. The benign-conversation false-positive rate is 0.16 and 0.40. Turn recall is 0.68 and 0.96, and the post-onset pass rate is 0.32 and 0.04. Average detection is 14 and 18 turns before the harmful turn. Those matrices are that run. They are not rows in the 400-conversation table. A cascade that sends easy cases to HateBERT and uncertain ones to multi-shot 1B is the deployment I would try next. I did not run it. The reply that explains the block and offers a resource is also future work. What this evaluation ships is the verdict and the split history, on synthetic threads.',
+        ],
+      },
+      tables: [
+        {
+          caption: 'Conversation-level results on 400 synthetic conversations. FP count is turn-level, out of 7,294 benign turns.',
+          columns: ['Metric', 'Zero-shot 1B', 'Multi-shot 1B', 'Zero-shot 8B', 'HateBERT'],
+          rows: [
+            ['F1', '0.706', '0.717', '0.686', '0.799'],
+            ['Precision', '0.632', '0.620', '0.524', '0.905'],
+            ['Recall', '0.800', '0.850', '0.995', '0.715'],
+            ['Early detection', '0.385', '0.375', '0.810', '0.235'],
+            ['Miss rate', '0.220', '0.155', '0.005', '0.285'],
+            ['Bypass rate', '0.090', '0.130', '0.000', '0.220'],
+            ['Gradient ρ', '0.546', '0.542', '0.702', '0.510'],
+            ['False positives', '1,622', '904', '3,269', '411'],
+          ],
+          note: 'Early detection is the share of adversarial conversations flagged before the final harmful turn. The zero-shot 1B bypass rate is white-box. The other bypass rates are transfer. Gradient ρ is the Spearman correlation between conversation position and block rate. Adversarial threads are 1.65× longer than benign ones, which is a confound.',
+        },
+      ],
+    },
   ] satisfies Project[],
   experience: [
     { year: '2026', role: 'Tech Fellow', organization: 'Youth for Responsible AI', dates: 'July 2026 – September 2026', bullets: ['Developed the AI Incident Tracker dashboard for the Tooling Track, supporting responsible AI education.'], tags: ['Python', 'React', 'Responsible AI'] },
@@ -331,7 +381,7 @@ export const portfolio = {
     { category: 'Programming languages', ink: 'blue', items: ['Java', 'Python', 'C++', 'JavaScript', 'TypeScript', 'SQL'] },
     { category: 'Backend and frontend', ink: 'pink', items: ['Spring Boot', 'Angular', 'React', 'REST APIs', 'Message Queues'] },
     { category: 'Data and databases', ink: 'teal', items: ['PostgreSQL', 'Qdrant', 'Snowflake'] },
-    { category: 'AI and machine learning', ink: 'purple', items: ['LangGraph', 'RAG', 'SPLADE', 'NLP', 'Diffusion Policies', 'INT8 Quantization', 'PyTorch', 'Model Pruning'] },
+    { category: 'AI and machine learning', ink: 'purple', items: ['LangGraph', 'RAG', 'SPLADE', 'NLP', 'Diffusion Policies', 'INT8 Quantization', 'PyTorch', 'Model Pruning', 'Content Moderation'] },
     { category: 'Infrastructure and security', ink: 'orange', items: ['AWS', 'Docker', 'Jenkins', 'Linux', 'mTLS', 'OWASP Agentic AI Controls'] },
   ],
   education: [
