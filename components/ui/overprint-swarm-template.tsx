@@ -4,10 +4,9 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import gsap from 'gsap'
 import DottedTrailCursor from '@/components/ui/dotted-trail-cursor'
 import { ScrollTrigger } from 'gsap/ScrollTrigger'
-import Link from 'next/link'
-import { ArrowDown, ArrowDownRight, ArrowRight, ArrowUpRight, Code2, Ellipsis, Network, Mail, MapPin, Play, RotateCcw, Sparkles } from 'lucide-react'
+import { ArrowDown, ArrowDownRight, ArrowRight, ArrowUpRight, Code2, Network, Mail, MapPin, Play, RotateCcw, Sparkles } from 'lucide-react'
 import { PortfolioHero } from '@/components/ui/portfolio-hero'
-import { ShotDialog } from '@/components/ui/shot-lightbox'
+import { WorksWheel, type WorksWheelItem } from '@/components/ui/works-wheel'
 import { portfolio, resumeText } from '@/lib/portfolio-data'
 
 gsap.registerPlugin(ScrollTrigger)
@@ -30,47 +29,21 @@ function Mark({ className = '' }: { className?: string }) {
   return <span aria-hidden="true" className={`crop-marks ${className}`}><i /><i /><i /><i /></span>
 }
 
-function ProjectMedia({ project }: { project: (typeof portfolio.projects)[number] }) {
-  const [zoom, setZoom] = useState<number | null>(null)
-  const frames = project.previews ?? project.shots
-  if (!frames?.length) return <ProjectDiagram kind={project.visual} />
-  const featured = project.visual !== 'robotics'
-  const shown = featured ? frames.slice(0, 1) : frames
-  const shots = project.shots
-  const className = `project-preview${project.visual === 'robotics' ? ' is-dark' : ''}${featured ? ' is-feature' : ''}`
-  const images = shown.map((frame) => <img key={frame.src} src={frame.src} alt="" className={'fit' in frame && frame.fit === 'contain' ? 'fit-contain' : undefined} />)
-  return (
-    <>
-      {shots?.length ? (
-        <button type="button" className={className} style={{ gridTemplateColumns: `repeat(${shown.length}, minmax(0, 1fr))` }} onClick={() => setZoom(0)} aria-label={`Enlarge ${shots[0].label}`}>
-          {images}
-        </button>
-      ) : (
-        <div className={className} style={{ gridTemplateColumns: `repeat(${shown.length}, minmax(0, 1fr))` }} aria-hidden="true">{images}</div>
-      )}
-      {shots && <ShotDialog shots={shots} index={zoom} onIndex={setZoom} onClose={() => setZoom(null)} />}
-    </>
-  )
+const wheelTitle: Record<string, string> = {
+  'reflective-hybrid-rag': 'Hybrid RAG',
+  'quant-aware-action-chunking': 'Action Chunking',
+  'agentic-ai-governance': 'AI Governance',
+  'ai-incident-tracker': 'Incident Tracker',
+  'pruning-data-poisoning': 'Pruned Networks',
+  'contextual-content-moderation': 'Content Moderation',
 }
 
-function ProjectDiagram({ kind }: { kind: (typeof portfolio.projects)[number]['visual'] }) {
-  const diagrams: Record<typeof kind, { top: string; bottom: string; mark: string }> = {
-    rag: { top: 'DENSE RETRIEVAL', bottom: 'SPLADE / REFLECTION', mark: '3×' },
-    robotics: { top: 'OBSERVE → CHUNK', bottom: 'QUANTIZE / EXECUTE', mark: '5.58×' },
-    governance: { top: 'AGENT 01 · 02 · 03 · 04', bottom: 'VERIFY / APPROVE', mark: '20/20' },
-    incidents: { top: 'YOUTH IMPACT / REGION', bottom: 'RISK / SAFEGUARDS', mark: 'AI' },
-    pruning: { top: 'CLEAN LABEL / U-NET', bottom: 'PRUNE / ACTIVATE', mark: '60%' },
-    moderation: { top: 'READ THE PREFIX', bottom: 'BLOCK / PASS', mark: '0.72' },
-  }
-  const data = diagrams[kind]
-  return (
-    <div className={`project-diagram diagram-${kind}`} aria-hidden="true">
-      <div className="diagram-meta"><span>ENGINEERING STUDY</span><span>FIG. {kind === 'rag' ? '01' : kind === 'robotics' ? '02' : '04'}</span></div>
-      <div className="diagram-mark">{data.mark}</div>
-      <div className="diagram-flow"><span>{data.top}</span><i /><span>{data.bottom}</span></div>
-      <div className="diagram-grid" />
-    </div>
-  )
+function wheelItemsFor(projects: typeof portfolio.projects): WorksWheelItem[] {
+  return projects.flatMap((project) => {
+    const image = project.previews?.[0]?.src ?? project.shots?.[0]?.src
+    if (!image) return []
+    return [{ title: wheelTitle[project.slug] ?? project.title, image, href: `/projects/${project.slug}` }]
+  })
 }
 
 function SectionHeading({ index, label, title, id }: { index: string; label: string; title: string; id: string }) {
@@ -80,7 +53,6 @@ function SectionHeading({ index, label, title, id }: { index: string; label: str
 export default function OverprintSwarmTemplate() {
   const rootRef = useRef<HTMLDivElement>(null)
   const [filter, setFilter] = useState<string | null>(null)
-  const [activeMenu, setActiveMenu] = useState<string | null>(null)
   const [quickView, setQuickView] = useState(false)
   const [tourStep, setTourStep] = useState<number | null>(null)
   const [replay, setReplay] = useState(0)
@@ -196,18 +168,9 @@ export default function OverprintSwarmTemplate() {
         </div>
       </section>
 
-      <section className="portfolio-section projects-section" id="projects" aria-labelledby="projects-title">
-        <i className="section-rule" aria-hidden="true" /><SectionHeading index="02" label="SELECTED WORK" title="From Ideas to Systems." id="projects-title" />
-        <div className="project-controls"><p>{['One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight'][portfolio.projects.length - 1] ?? portfolio.projects.length} {portfolio.projects.length === 1 ? 'study' : 'studies'} in building useful, dependable technology.</p><button className="filter-reset" onClick={() => setFilter(null)} disabled={!filter}>{filter ? `Clear filter · ${filter}` : 'FILTER BY TECHNOLOGY ↓'}</button></div>
-        <div className="project-grid">{visibleProjects.map((project, index) => <article key={project.number} className={`project-card card-${project.visual}`} data-assemble data-tilt={index % 2 ? 3 : -2}>
-          <div className="card-topline"><span>PROJECT {project.number}</span><span>{project.category}</span></div><ProjectMedia project={project} />
-          <div className="card-actions"><button className="card-menu-trigger" aria-label={`More actions for ${project.title}`} aria-expanded={activeMenu === project.number} aria-controls={`project-menu-${project.number}`} onClick={() => setActiveMenu((current) => current === project.number ? null : project.number)}><Ellipsis size={18} /></button>{activeMenu === project.number && <div className="card-context-menu" id={`project-menu-${project.number}`} role="group" aria-label={`Actions for ${project.title}`} onKeyDown={(event) => { if (event.key === 'Escape') setActiveMenu(null) }}><Link href={`/projects/${project.slug}`} onClick={() => setActiveMenu(null)}>Read the study <ArrowRight size={12} /></Link>{project.href ? <a href={project.href} target="_blank" rel="noreferrer">Open repository <ArrowUpRight size={12} /></a> : <span>No public repository</span>}<button onClick={() => setActiveMenu(null)}>Close menu</button></div>}</div>
-          <div className="project-content"><div className="project-title-row"><h3>{project.title}</h3>{project.organization && <span className="organization-stamp">{project.organization}</span>}</div><span className="project-stamp" aria-hidden="true">FIELD NOTE / {project.number}</span><p className="project-summary">{project.summary}</p><p className="project-outcome">{project.outcome}</p>
-            <div className="tag-list" aria-label={`Filter projects by a technology in ${project.title}`}>{project.tags.map((tag) => <button key={tag} onClick={() => setFilter((current) => current === tag ? null : tag)} aria-pressed={filter === tag} className="tech-tag">{tag}</button>)}</div>
-            <Link className="project-link study-link" href={`/projects/${project.slug}`}>Read the study <ArrowRight size={14} /></Link>
-            {project.href && <a className="project-link" href={project.href} target="_blank" rel="noreferrer" aria-label={`View ${project.title} on GitHub`}><Code2 size={15} /> VIEW REPOSITORY <ArrowUpRight size={14} /></a>}
-          </div><span className="selection-frame" aria-hidden="true">{Array.from({ length: 8 }, (_, handle) => <i key={handle} />)}<b className="resize-grip" /></span></article>)}</div>
-        {visibleProjects.length === 0 && <p className="empty-filter">No projects use that technology. <button onClick={() => setFilter(null)}>Show all projects</button></p>}
+      <section className="portfolio-section projects-section works-section" id="projects" aria-label="Selected work">
+        {filter && <div className="project-controls works-filter"><p>Showing studies tagged {filter}.</p><button className="filter-reset" onClick={() => setFilter(null)}>Clear filter · {filter}</button></div>}
+        {visibleProjects.length > 0 ? <WorksWheel key={filter ?? 'all'} className="dark works-wheel" items={wheelItemsFor(visibleProjects)} label="Studies" action="Read" /> : <p className="empty-filter">No projects use that technology. <button onClick={() => setFilter(null)}>Show all projects</button></p>}
       </section>
 
       <section className="portfolio-section experience-section" id="experience" aria-labelledby="experience-title">
