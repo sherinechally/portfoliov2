@@ -1596,7 +1596,11 @@ function PromptBondImpl({moving,quiet,guide,onGuide}:{moving:boolean;active?:boo
    const hw=(c.hw+(r.r*(1+e)-c.hw)*f)*breath,hh=(c.hh+(r.r*(1-e*.5)-c.hh)*f)*breath,rr=c.r+(r.r-c.r)*f;
    pos[i]={x,y};put(i,c,x,y,hw,hh,rr,f>0?ang:c.rot);
   });
-  put(6,w.PL,w.PL.px,w.PL.py,w.PL.hw,w.PL.hh*breath+pulse);put(7,w.PR,w.PR.px,w.PR.py,w.PR.hw,w.PR.hh*breath+pulse);
+  // Once a guide exchange is open, hold its glass surface at the panel bounds.
+  const holdGuideSurface=Boolean(guideRef.current&&state.current.sent&&(state.current.beat>2||state.current.beat===2&&state.current.folded));
+  const leftBody=holdGuideSurface?bodyL(L):w.PL,rightBody=holdGuideSurface?bodyR(L):w.PR;
+  put(6,w.PL,leftBody.px,leftBody.py,leftBody.hw,leftBody.hh*breath+pulse,leftBody.r);
+  put(7,w.PR,rightBody.px,rightBody.py,rightBody.hw,rightBody.hh*breath+pulse,rightBody.r);
   w.K.forEach((c,i)=>put(8+i,c));w.U.forEach((c,i)=>put(12+i,c));put(14,w.Y);w.H.forEach((c,i)=>put(15+i,c));
   const strands=scene.current.strands;
   w.strands.forEach((s,i)=>{Object.assign(strands[i],s);});
@@ -1626,13 +1630,14 @@ function PromptBondImpl({moving,quiet,guide,onGuide}:{moving:boolean;active?:boo
    const st=el.style;st.setProperty('--t',n.t.toFixed(3));st.setProperty('--rip',n.rip.toFixed(3));st.setProperty('--flash',n.flash.toFixed(3));st.setProperty('--busy',n.busy.toFixed(3));st.setProperty('--free',n.free.toFixed(2));});
   if(state.current.beat===2&&w.rows[0].o>.05&&state.current.prompt)setPrompt('');
   if(pending.current&&w.rows[0].o<.05){setSent(pending.current);pending.current=null;}
-  w.rows.forEach((r,i)=>{const el=rowRefs.current[i];if(!el)return;el.style.opacity=String(r.o);el.style.setProperty('--dy',`${r.dy.toFixed(1)}px`);el.style.setProperty('--p',r.p.toFixed(3));el.style.setProperty('--g',r.g.toFixed(3));
+  const guideOpen=Boolean(guideRef.current&&state.current.sent&&state.current.beat>=2);
+  w.rows.forEach((r,i)=>{const el=rowRefs.current[i];if(!el||guideOpen&&i===0)return;el.style.opacity=String(r.o);el.style.setProperty('--dy',`${r.dy.toFixed(1)}px`);el.style.setProperty('--p',r.p.toFixed(3));el.style.setProperty('--g',r.g.toFixed(3));
    const on=r.g>.4;if(glyphRef.current[i]!==on){glyphRef.current[i]=on;setGlyphOn(prev=>{const next=[...prev];next[i]=on;return next;});}
    const hidden=r.o<.5;if(el.inert!==hidden){el.inert=hidden;el.setAttribute('aria-hidden',hidden?'true':'false');}});
   if(foldEl.current){foldEl.current.style.opacity=String(w.fold.o);foldEl.current.style.transform=`translateY(${w.fold.dy.toFixed(1)}px)`;}
   if(reply.current){const el=reply.current;el.style.setProperty('--la',String(w.lines.a));el.style.setProperty('--lb',String(w.lines.b));el.style.setProperty('--lc',String(w.lines.c));el.style.setProperty('--check',String(w.lines.check));el.style.setProperty('--typing',String(w.lines.typing));const on=w.lines.check>.5;if(on!==checkRef.current){checkRef.current=on;setCheckOn(on);}}
-  if(form.current){const dy=w.env.panel*L.composerDy;formDy.current=dy;form.current.style.transform=`translateY(${dy.toFixed(1)}px)`;form.current.style.setProperty('--line',w.env.underline.toFixed(3));}
-  if(panel.current){const el=panel.current,open=w.env.panel>.5;el.style.opacity=String(w.env.panel);if((el.dataset.open==='true')!==open){el.dataset.open=open?'true':'false';el.inert=!open;}}
+  if(form.current){const dy=(guideOpen&&state.current.folded?1:w.env.panel)*L.composerDy;formDy.current=dy;form.current.style.transform=`translateY(${dy.toFixed(1)}px)`;form.current.style.setProperty('--line',w.env.underline.toFixed(3));}
+  if(panel.current&&!guideRef.current){const el=panel.current,open=w.env.panel>.5;el.style.opacity=String(w.env.panel);if((el.dataset.open==='true')!==open){el.dataset.open=open?'true':'false';el.inert=!open;}}
  },[stepRoam]);
 
  /* One clock, painting after Motion's own render step so seeks and completions are already written. */
@@ -1783,6 +1788,7 @@ function PromptBondImpl({moving,quiet,guide,onGuide}:{moving:boolean;active?:boo
  const ui=React.useContext(UiContext);
  const cue=beat===8&&noted?'Noted. It will be there next time.':beat===LAST&&stopped?'Stopped. Whenever you’re ready.':beats[beat].cue;
  const composing=beat===0||beat===LAST,working=bonded&&!composing;
+ const guideOpen=Boolean(guide&&sent&&beat>=2);
  const suggestions=beat===0?guideStories.slice(0,3).map(s=>s.prompt):beat===LAST?[storyAt(run+1).prompt]:[];
  React.useEffect(()=>{if(composing&&matchMedia('(hover:hover) and (pointer:fine)').matches)requestAnimationFrame(()=>{if(ownsKeys(stage.current,document.activeElement))input.current?.focus({preventScroll:true});});
  },[composing]);
@@ -1802,9 +1808,9 @@ function PromptBondImpl({moving,quiet,guide,onGuide}:{moving:boolean;active?:boo
    <VariableProximity className="headline-part headline-two" text={guide?.headline[1]??'A little more alive.'} radius={Math.round(160*ui)} fromWeight={340} toWeight={700} paused={!moving}/>
   </div></div>
   <div className="prompt-theatre" role="group" aria-label="An illustrative prompt lifecycle">
-   <div className="chat-panel" ref={panel} data-open="false" inert>
+   <div className="chat-panel" ref={panel} data-open={guideOpen} data-guide-open={guideOpen} inert={!guideOpen}>
     {lastFold&&<div className="chat-fold" ref={foldEl}><span className="chat-fold-prompt">› {lastFold.prompt}</span>{lastFold.kept&&<span className="chat-fold-kept"><AnimatedIcon name="bookmark" size="sm"/>{lastFold.kept}</span>}{folds.length>1&&<span className="chat-fold-more">+{folds.length-1} earlier</span>}</div>}
-    <div className="chat-sent" ref={el=>{rowRefs.current[0]=el;}}><BubbleMe className="chat-bubble chat-bubble-me">{sent}</BubbleMe></div>
+    <div className="chat-sent" ref={el=>{rowRefs.current[0]=el;}} style={guideOpen?{opacity:1,transform:'none'}:undefined} inert={guide? !guideOpen:undefined} aria-hidden={guide? !guideOpen:undefined}><BubbleMe className="chat-bubble chat-bubble-me">{sent}</BubbleMe></div>
     <ul className="chat-work">
      {[1,2,3].map(i=><li key={i} className="chat-row" data-tone={['memory','prepare','reach'][i-1]} ref={el=>{rowRefs.current[i]=el;}}><span className="chat-row-glyph"><AnimatedIcon name={ROW_ICONS[i]} preset={ROW_PRESET[i]} active={glyphOn[i]} size="sm"/></span>{renderParts(rows[i])}</li>)}
     </ul>
@@ -2261,6 +2267,8 @@ color-scheme:dark;
 /* The conversation panel: the membrane is its container; this is only what lives inside. */
 :where(.prompt-story) .chat-panel{position:absolute;z-index:4;left:50%;top:50%;translate:-50% -50%;width:var(--field-w);height:var(--panel-h);box-sizing:border-box;padding:calc(12px * var(--u)) calc(20px * var(--u)) calc(var(--field-h) + 2px * var(--u));display:flex;flex-direction:column;gap:calc(5px * var(--u));color:var(--ink-on-body);opacity:0;pointer-events:none;overflow:hidden}
 :where(.prompt-story) .chat-panel[data-open=true]{pointer-events:auto}
+:where(.prompt-story) .chat-panel[data-guide-open=true]{opacity:1}
+:where(.prompt-story:has(.prompt-membrane[data-renderer=lost])) .chat-panel[data-guide-open=true]{border-radius:24px;background:var(--field-glass);box-shadow:0 0 0 1px var(--field-edge)}
 /* Earlier exchanges fold into one line so the thread can go on inside a panel of fixed height. */
 :where(.prompt-story) .chat-fold{position:absolute;left:calc(20px * var(--u));right:calc(20px * var(--u));top:calc(5px * var(--u));display:flex;align-items:center;gap:calc(8px * var(--u));height:calc(15px * var(--u));padding:0 2px 1px;font:500 calc(10px * var(--u))/1.3 var(--font-text);letter-spacing:.01em;opacity:0;border-bottom:1px solid color-mix(in srgb,var(--ink-on-body) 14%,transparent);will-change:transform,opacity}:where(.prompt-story) .chat-panel:has(.chat-fold){padding-top:calc(25px * var(--u))}
 :where(.prompt-story) .chat-fold-prompt{flex:1 1 auto;min-width:0;opacity:.62;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -2353,13 +2361,13 @@ color-scheme:dark;
 /* The caption keeps the height of its tallest state (thoughts, cue, invitation), so the theatre above it never moves between beats
  * and the membrane's measured geometry stays true. */
 :where(.prompt-story) .prompt-caption{text-align:center;height:calc(124px * var(--u));min-height:0;padding-top:calc(6px * var(--u));box-sizing:border-box;position:relative;z-index:5;display:flex;flex-direction:column;align-items:center}
-:where(.prompt-story) .prompt-caption:has(.guide-sheet){height:auto;max-height:none;overflow:visible}
-:where(.prompt-story) .guide-sheet{display:grid;grid-template-columns:1fr 1fr;gap:calc(6px * var(--u)) calc(10px * var(--u));width:min(760px,94%);margin:0 auto calc(8px * var(--u));text-align:left}
+:where(.prompt-story) .prompt-caption:has(.guide-sheet){width:100%}
+:where(.prompt-story) .guide-sheet{display:grid;grid-template-columns:1fr 1fr;gap:calc(6px * var(--u)) calc(10px * var(--u));width:min(760px,94%);min-height:0;overflow-y:auto;margin:0 auto calc(8px * var(--u));text-align:left}
 :where(.prompt-story) .guide-sheet a{display:flex;flex-direction:column;gap:1px;min-width:0;padding:calc(6px * var(--u)) calc(8px * var(--u));border-radius:12px;background:var(--field-glass,#fbf4e6cc);box-shadow:inset 0 0 0 1px var(--field-edge,#24212622);color:var(--v-text);text-decoration:none}
 :where(.prompt-story) .guide-sheet a b{font:700 calc(11px * var(--u))/1.25 var(--font-text)}
 :where(.prompt-story) .guide-sheet a span{font:500 calc(10px * var(--u))/1.3 var(--font-text);color:var(--v-text-2)}
 :where(.prompt-story) .guide-sheet a:hover{box-shadow:inset 0 0 0 1px var(--v-brand)}
-@container prompt-bond (max-width:700px){:where(.prompt-story) .prompt-caption:has(.guide-sheet){max-height:calc(220px * var(--u));overflow:auto}:where(.prompt-story) .guide-sheet{grid-template-columns:1fr}}
+@container prompt-bond (max-width:700px){:where(.prompt-story) .guide-sheet{grid-template-columns:1fr}}
 :where(.prompt-story) .prompt-caption>p{margin:0 calc(18px * var(--u)) calc(10px * var(--u));font-size:calc(13px * var(--u));line-height:1.5;color:var(--v-text-2)}.prompt-story[data-beat="1"] .prompt-caption>p{animation:pb-cue-late 2.4s both}
 /* Thoughts to pick float under the field like small thought bubbles; one click sends them. */
 :where(.prompt-story) .prompt-thoughts{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:calc(8px * var(--u)) calc(10px * var(--u));margin:calc(4px * var(--u)) calc(16px * var(--u)) calc(14px * var(--u))}
