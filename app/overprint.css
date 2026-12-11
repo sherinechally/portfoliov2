@@ -94,4 +94,5 @@
   .shot-dialog-actions button:hover{background:#f3f4f4;color:#2b2836}
   @media(max-width:680px){.hero-run:has(.agent-hero){height:100svh}.hero-stage.agent-hero{min-height:100svh;height:100svh;padding:0}.agent-hero .masthead{top:12px;left:16px;right:16px}.agent-hero .masthead nav{background:color-mix(in srgb,#15171A 88%,transparent);color:#f3f4f4;border-color:transparent}}
   @media(max-width:680px){.study{width:min(46rem,calc(100% - 36px));padding-top:36px}.study h1{font-size:clamp(34px,10vw,46px);letter-spacing:-.02em;line-height:1.02}.study-bar{flex-wrap:wrap;gap:8px 14px}.study-bar .brand{width:100%;margin:0}.study-clips{grid-template-columns:1fr;max-width:280px}.shot-frame{height:140px}.study-shots.is-wrap figure{flex-basis:calc(50% - 6px);max-width:calc(50% - 6px)}.project-preview{height:165px}.project-preview img{height:165px}.project-preview.is-feature,.project-preview.is-feature img{height:220px}}
+  .masthead nav a[aria-current="location"]{color:#F0A4CC;text-decoration:underline;text-underline-offset:4px}
 }

@@ -59,6 +59,37 @@ export default function OverprintSwarmTemplate() {
   const sections = useMemo(() => nav.map(([name, href]) => ({ name, href })), [])
   const visibleProjects = useMemo(() => filter ? portfolio.projects.filter((project) => project.tags.includes(filter)) : portfolio.projects, [filter])
   const resumeHref = `data:text/plain;charset=utf-8,${encodeURIComponent(resumeText())}`
+  const [activeSection, setActiveSection] = useState<string | null>(null)
+
+  useEffect(() => {
+    const ids = nav.map(([, href]) => href.slice(1))
+    let frame = 0
+    const update = () => {
+      frame = 0
+      const marker = window.innerHeight * 0.35
+      let current: string | null = null
+      for (const id of ids) {
+        const el = document.getElementById(id)
+        if (el && el.getBoundingClientRect().top <= marker) current = id
+      }
+      const atBottom = window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 4
+      if (atBottom) current = ids[ids.length - 1]
+      setActiveSection(current)
+      const target = current ? `/#${current}` : '/'
+      if (window.location.pathname + window.location.hash !== target) {
+        window.history.replaceState(window.history.state, '', target)
+      }
+    }
+    const onScroll = () => { if (!frame) frame = requestAnimationFrame(update) }
+    update()
+    window.addEventListener('scroll', onScroll, { passive: true })
+    window.addEventListener('resize', onScroll)
+    return () => {
+      if (frame) cancelAnimationFrame(frame)
+      window.removeEventListener('scroll', onScroll)
+      window.removeEventListener('resize', onScroll)
+    }
+  }, [])
 
   useEffect(() => {
     const root = rootRef.current
@@ -151,8 +182,8 @@ export default function OverprintSwarmTemplate() {
       <div className="hero-run" id="top">
         <section className="hero-stage agent-hero" aria-label="Portfolio guide">
           <header className="masthead">
-            <a href="#top" className="brand">SHERINE CHALLY<span>®</span></a>
-            <nav aria-label="Main navigation">{nav.map(([label, href]) => <a href={href} key={href}>{label}</a>)}</nav>
+            <a href="/" className="brand" onClick={(event) => { event.preventDefault(); window.scrollTo({ top: 0, behavior: 'smooth' }) }}>SHERINE CHALLY<span>®</span></a>
+            <nav aria-label="Main navigation">{nav.map(([label, href]) => <a href={`/${href}`} key={href} aria-current={activeSection === href.slice(1) ? 'location' : undefined}>{label}</a>)}</nav>
             <a className="top-contact" href="#projects">THE PROJECTS <ArrowDown size={14} /></a>
           </header>
           <PortfolioHero />
