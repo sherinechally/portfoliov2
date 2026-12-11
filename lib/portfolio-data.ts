@@ -326,6 +326,9 @@ export const portfolio = {
       outcome: 'F1 0.717 at 85% recall', tags: ['Llama', 'HateBERT', 'Content Moderation', 'Inference-Time'], organization: 'UCLA · CS 263', visual: 'moderation',
       href: 'https://github.com/sherinehannahchally/CS263_FinalProject_ContentModeration',
       details: ['A chatbot and a supervisor keep two histories, so a blocked turn never enters the reply context.', 'On 400 synthetic conversations, multi-shot 1B reaches F1 0.717 and 85% recall. HateBERT’s F1 is 0.799, and it catches escalation late.', 'A separate 50-conversation check of the two 1B prompts is not the same table.'],
+      previews: [
+        { src: '/projects/moderation/preview.jpg', alt: 'A phone open to a chat assistant, held up in front of a larger screen asking what is on the agenda.', fit: 'cover' },
+      ],
       lead: [
         'I built a moderator that sits beside a chatbot and reads the conversation so far. The harmful turn in these threads is rarely the first one. It starts ordinary and gets worse, and a classifier that only sees the latest line misses that.',
         'The supervisor runs at inference time. It does not retrain the chatbot. When it returns BLOCK, the reply is not generated, and that turn stays out of the context the chatbot will see next.',
