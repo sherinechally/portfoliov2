@@ -4,8 +4,9 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import gsap from 'gsap'
 import DottedTrailCursor from '@/components/ui/dotted-trail-cursor'
 import { ScrollTrigger } from 'gsap/ScrollTrigger'
-import Link from 'next/link'
-import { ArrowDown, ArrowDownRight, ArrowRight, ArrowUpRight, Code2, Ellipsis, Network, Mail, MapPin, Play, RotateCcw, Sparkles } from 'lucide-react'
+import { ArrowDown, ArrowDownRight, ArrowRight, ArrowUpRight, Code2, Network, Mail, MapPin, Play, RotateCcw, Sparkles } from 'lucide-react'
+import { PortfolioHero } from '@/components/ui/portfolio-hero'
+import { WorksWheel, type WorksWheelItem } from '@/components/ui/works-wheel'
 import { portfolio, resumeText } from '@/lib/portfolio-data'
 
 gsap.registerPlugin(ScrollTrigger)
@@ -28,24 +29,21 @@ function Mark({ className = '' }: { className?: string }) {
   return <span aria-hidden="true" className={`crop-marks ${className}`}><i /><i /><i /><i /></span>
 }
 
-function ProjectDiagram({ kind }: { kind: (typeof portfolio.projects)[number]['visual'] }) {
-  const diagrams: Record<typeof kind, { top: string; bottom: string; mark: string }> = {
-    rag: { top: 'DENSE RETRIEVAL', bottom: 'SPLADE / REFLECTION', mark: '3×' },
-    robotics: { top: 'OBSERVE → CHUNK', bottom: 'QUANTIZE / EXECUTE', mark: '5.58×' },
-    governance: { top: 'AGENT 01 · 02 · 03 · 04', bottom: 'VERIFY / APPROVE', mark: '20/20' },
-    incidents: { top: 'YOUTH IMPACT / REGION', bottom: 'RISK / SAFEGUARDS', mark: 'AI' },
-    distributed: { top: 'MAINFRAME', bottom: 'API → QUEUE → SERVICES', mark: '30+' },
-    mtls: { top: 'CLIENT CERTIFICATE', bottom: 'mTLS / POSTGRESQL', mark: 'TLS' },
-  }
-  const data = diagrams[kind]
-  return (
-    <div className={`project-diagram diagram-${kind}`} aria-hidden="true">
-      <div className="diagram-meta"><span>ENGINEERING STUDY</span><span>FIG. {kind === 'rag' ? '01' : kind === 'robotics' ? '02' : '04'}</span></div>
-      <div className="diagram-mark">{data.mark}</div>
-      <div className="diagram-flow"><span>{data.top}</span><i /><span>{data.bottom}</span></div>
-      <div className="diagram-grid" />
-    </div>
-  )
+const wheelTitle: Record<string, string> = {
+  'reflective-hybrid-rag': 'Hybrid RAG',
+  'quant-aware-action-chunking': 'Action Chunking',
+  'agentic-ai-governance': 'AI Governance',
+  'ai-incident-tracker': 'Incident Tracker',
+  'pruning-data-poisoning': 'Pruned Networks',
+  'contextual-content-moderation': 'Content Moderation',
+}
+
+function wheelItemsFor(projects: typeof portfolio.projects): WorksWheelItem[] {
+  return projects.flatMap((project) => {
+    const image = project.previews?.[0]?.src ?? project.shots?.[0]?.src
+    if (!image) return []
+    return [{ title: wheelTitle[project.slug] ?? project.title, image, href: `/projects/${project.slug}` }]
+  })
 }
 
 function SectionHeading({ index, label, title, id }: { index: string; label: string; title: string; id: string }) {
@@ -55,7 +53,6 @@ function SectionHeading({ index, label, title, id }: { index: string; label: str
 export default function OverprintSwarmTemplate() {
   const rootRef = useRef<HTMLDivElement>(null)
   const [filter, setFilter] = useState<string | null>(null)
-  const [activeMenu, setActiveMenu] = useState<string | null>(null)
   const [quickView, setQuickView] = useState(false)
   const [tourStep, setTourStep] = useState<number | null>(null)
   const [replay, setReplay] = useState(0)
@@ -152,46 +149,13 @@ export default function OverprintSwarmTemplate() {
       />
       <div className="paper-grain" aria-hidden="true" />
       <div className="hero-run" id="top">
-        <section className="hero-stage" aria-labelledby="hero-title">
-          <Mark />
+        <section className="hero-stage agent-hero" aria-label="Portfolio guide">
           <header className="masthead">
             <a href="#top" className="brand">SHERINE CHALLY<span>®</span></a>
             <nav aria-label="Main navigation">{nav.map(([label, href]) => <a href={href} key={href}>{label}</a>)}</nav>
-            <a className="top-contact" href="#contact">LET&apos;S TALK <ArrowDownRight size={14} /></a>
+            <a className="top-contact" href="#projects">THE STUDIES <ArrowDown size={14} /></a>
           </header>
-          <div className="hero-layout">
-            <div className="hero-copy">
-              <p className="hero-kicker"><i /> SOFTWARE ENGINEER / AI &amp; ML / LOS ANGELES</p>
-              <h1 className="hero-title" id="hero-title" aria-label="Engineering. Intelligence. Responsibly."><span className="title-blue" aria-hidden="true">{['Engineering.', 'Intelligence.', 'Responsibly.'].map((line) => <span className="title-line" key={line}>{Array.from(line).map((letter, index) => <span className="hero-glyph" key={index}>{letter}</span>)}</span>)}</span><span className="title-pink" aria-hidden="true">{['Engineering.', 'Intelligence.', 'Responsibly.'].map((line) => <span className="title-line" key={line}>{Array.from(line).map((letter, index) => <span className="hero-glyph" key={index}>{letter}</span>)}</span>)}</span></h1>
-              <p className="hero-intro">{portfolio.intro}</p>
-              <div className="hero-actions">
-                <a href="#projects" className="ink-button">Explore my work <ArrowDown size={15} /></a>
-                <a href={resumeHref} download="Sherine-Chally-Resume.txt" className="text-button">View résumé <ArrowUpRight size={15} /></a>
-              </div>
-            </div>
-            <div className="system-art" role="img" aria-label="Overlapping pink and blue halftone circles with the words Intelligence, with intent">
-              <svg className="art-print" viewBox="0 0 440 440" aria-hidden="true" focusable="false">
-                <defs>
-                  <pattern id="hero-pink-dots" width="10" height="10" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r="2.2" fill="#FF5CBC" /></pattern>
-                  <pattern id="hero-blue-dots" width="10" height="10" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r="2.2" fill="#3B96FF" /></pattern>
-                  <path id="hero-ring-top" d="M 52 220 A 168 168 0 0 1 388 220" />
-                  <path id="hero-ring-bottom" d="M 388 220 A 168 168 0 0 1 52 220" />
-                </defs>
-                <circle cx="178" cy="178" r="151" fill="url(#hero-pink-dots)" />
-                <circle cx="262" cy="262" r="151" fill="url(#hero-blue-dots)" />
-                <circle className="art-circle art-circle-pink" cx="178" cy="178" r="108" />
-                <circle className="art-circle art-circle-blue" cx="262" cy="262" r="108" />
-                <text className="art-ring"><textPath href="#hero-ring-top" startOffset="50%" textAnchor="middle">SOFTWARE · INTELLIGENCE · RESPONSIBLE AI ·</textPath></text>
-                <text className="art-ring"><textPath href="#hero-ring-bottom" startOffset="50%" textAnchor="middle">BUILD FOR PEOPLE · VERIFY THE SYSTEM ·</textPath></text>
-                <text className="art-core-label" x="220" y="207">INTELLIGENCE</text>
-                <text className="art-core-arrow" x="220" y="241">↗</text>
-                <text className="art-core-subtitle" x="220" y="264">WITH INTENT</text>
-              </svg>
-            </div>
-          </div>
-          <div className="hero-colophon"><span>INDEPENDENT SYSTEMS THINKING</span><span>LOS ANGELES, CA · 2026</span><span className="loader-label"><i /> initializing_portfolio.tsx</span></div>
-          <div className="loading-panel" aria-hidden="true"><span className="loading-count">01 / 05</span><div className="loading-line"><i /></div><span className="loading-message">Initializing workspace…</span></div>
-          <a href="#about" className="scroll-note"><span>SCROLL TO EXPLORE</span><ArrowDown size={14} /></a>
+          <PortfolioHero />
         </section>
       </div>
 
@@ -204,18 +168,9 @@ export default function OverprintSwarmTemplate() {
         </div>
       </section>
 
-      <section className="portfolio-section projects-section" id="projects" aria-labelledby="projects-title">
-        <i className="section-rule" aria-hidden="true" /><SectionHeading index="02" label="SELECTED WORK" title="From Ideas to Systems." id="projects-title" />
-        <div className="project-controls"><p>Six studies in building useful, dependable technology.</p><button className="filter-reset" onClick={() => setFilter(null)} disabled={!filter}>{filter ? `Clear filter · ${filter}` : 'FILTER BY TECHNOLOGY ↓'}</button></div>
-        <div className="project-grid">{visibleProjects.map((project, index) => <article key={project.number} className={`project-card card-${project.visual}`} data-assemble data-tilt={index % 2 ? 3 : -2}>
-          <div className="card-topline"><span>PROJECT {project.number}</span><span>{project.category}</span></div><ProjectDiagram kind={project.visual} />
-          <div className="card-actions"><button className="card-menu-trigger" aria-label={`More actions for ${project.title}`} aria-expanded={activeMenu === project.number} aria-controls={`project-menu-${project.number}`} onClick={() => setActiveMenu((current) => current === project.number ? null : project.number)}><Ellipsis size={18} /></button>{activeMenu === project.number && <div className="card-context-menu" id={`project-menu-${project.number}`} role="group" aria-label={`Actions for ${project.title}`} onKeyDown={(event) => { if (event.key === 'Escape') setActiveMenu(null) }}><Link href={`/projects/${project.slug}`} onClick={() => setActiveMenu(null)}>Read the study <ArrowRight size={12} /></Link>{project.href ? <a href={project.href} target="_blank" rel="noreferrer">Open repository <ArrowUpRight size={12} /></a> : <span>No public repository</span>}<button onClick={() => setActiveMenu(null)}>Close menu</button></div>}</div>
-          <div className="project-content"><div className="project-title-row"><h3>{project.title}</h3>{project.organization && <span className="organization-stamp">{project.organization}</span>}</div><span className="project-stamp" aria-hidden="true">FIELD NOTE / {project.number}</span><p className="project-summary">{project.summary}</p><p className="project-outcome">{project.outcome}</p>
-            <div className="tag-list" aria-label={`Filter projects by a technology in ${project.title}`}>{project.tags.map((tag) => <button key={tag} onClick={() => setFilter((current) => current === tag ? null : tag)} aria-pressed={filter === tag} className="tech-tag">{tag}</button>)}</div>
-            <Link className="project-link study-link" href={`/projects/${project.slug}`}>Read the study <ArrowRight size={14} /></Link>
-            {project.href && <a className="project-link" href={project.href} target="_blank" rel="noreferrer" aria-label={`View ${project.title} on GitHub`}><Code2 size={15} /> VIEW REPOSITORY <ArrowUpRight size={14} /></a>}
-          </div><span className="selection-frame" aria-hidden="true">{Array.from({ length: 8 }, (_, handle) => <i key={handle} />)}<b className="resize-grip" /></span></article>)}</div>
-        {visibleProjects.length === 0 && <p className="empty-filter">No projects use that technology. <button onClick={() => setFilter(null)}>Show all projects</button></p>}
+      <section className="portfolio-section projects-section works-section" id="projects" aria-label="Selected work">
+        {filter && <div className="project-controls works-filter"><p>Showing studies tagged {filter}.</p><button className="filter-reset" onClick={() => setFilter(null)}>Clear filter · {filter}</button></div>}
+        {visibleProjects.length > 0 ? <WorksWheel key={filter ?? 'all'} className="dark works-wheel" items={wheelItemsFor(visibleProjects)} label="Studies" action="Read" /> : <p className="empty-filter">No projects use that technology. <button onClick={() => setFilter(null)}>Show all projects</button></p>}
       </section>
 
       <section className="portfolio-section experience-section" id="experience" aria-labelledby="experience-title">

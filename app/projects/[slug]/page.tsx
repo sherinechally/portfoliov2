@@ -1,6 +1,7 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
+import { StudyShots } from '@/components/ui/shot-lightbox'
 import { portfolio } from '@/lib/portfolio-data'
 
 type Props = { params: Promise<{ slug: string }> }
@@ -52,29 +53,40 @@ export default async function ProjectPage({ params }: Props) {
         <div className="study-lead">
           {project.lead.map((paragraph) => <p key={paragraph}>{paragraph}</p>)}
         </div>
+        {project.clips && (
+          <div className="study-clips">
+            {project.clips.map((clip) => (
+              <figure key={clip.src}>
+                <video src={clip.src} controls loop muted playsInline preload="metadata" aria-label={clip.label} />
+                <figcaption>{clip.label}</figcaption>
+              </figure>
+            ))}
+          </div>
+        )}
+        {project.shots && <StudyShots shots={project.shots} />}
         {project.organization && <p className="study-with">{project.organization}</p>}
         {sections.map(([heading, paragraphs]) => (
           <section className="study-section" key={heading} aria-labelledby={`${project.slug}-${heading}`}>
             <h2 id={`${project.slug}-${heading}`}>{heading}</h2>
             {paragraphs.map((paragraph) => <p key={paragraph}>{paragraph}</p>)}
-            {heading === 'implementation' && project.metrics && (
-              <>
+            {heading === 'implementation' && [...(project.metrics ? [project.metrics] : []), ...(project.tables ?? [])].map((table) => (
+              <div key={table.caption}>
                 <div className="study-table-wrap">
                   <table className="study-table">
-                    <caption>{project.metrics.caption}</caption>
+                    <caption>{table.caption}</caption>
                     <thead>
-                      <tr>{project.metrics.columns.map((column) => <th key={column} scope="col">{column}</th>)}</tr>
+                      <tr>{table.columns.map((column) => <th key={column} scope="col">{column}</th>)}</tr>
                     </thead>
                     <tbody>
-                      {project.metrics.rows.map((row) => (
-                        <tr key={row[0]}>{row.map((cell, index) => <td key={`${row[0]}-${index}`}>{cell}</td>)}</tr>
+                      {table.rows.map((row) => (
+                        <tr key={row.join('|')}>{row.map((cell, index) => <td key={`${row[0]}-${index}`}>{cell}</td>)}</tr>
                       ))}
                     </tbody>
                   </table>
                 </div>
-                <p className="study-note">{project.metrics.note}</p>
-              </>
-            )}
+                <p className="study-note">{table.note}</p>
+              </div>
+            ))}
           </section>
         ))}
       </article>
