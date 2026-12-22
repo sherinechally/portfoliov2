@@ -129,3 +129,25 @@ a.record-row:hover strong, a.record-row:focus-visible strong { text-decoration: 
 }
 .overprint-portfolio .works-section .works-filter { right: auto; display: flex; flex-direction: column; align-items: flex-start; gap: 6px; max-width: min(220px, 42vw); }
 .overprint-portfolio .works-filter :is(p, button) { margin: 0; font-size: 13px; text-align: left; }
+
+/* The résumé button matches the contact links around it. */
+.overprint-portfolio .contact-grid > .resume-open { display: flex; align-items: center; gap: 12px; min-height: 51px; padding: 0; border: 0; border-bottom: 1px solid var(--line); background: none; color: inherit; font: 500 14px var(--mono); text-align: left; cursor: pointer; }
+.contact-grid > .resume-open svg:first-child { color: var(--pink); }
+.contact-grid > .resume-open svg:last-child { margin-left: auto; color: var(--muted); }
+.contact-grid > .resume-open:hover { color: var(--blue); }
+.resume-dialog { width: min(440px, calc(100vw - 32px)); margin: auto; padding: 0; border: 1px solid rgba(243, 244, 244, .18); border-radius: 24px; background: #2b2836; color: #f3f4f4; box-shadow: 0 30px 80px -20px #000a; }
+.resume-dialog::backdrop { background: rgba(12, 10, 18, .72); backdrop-filter: blur(6px); }
+.resume-dialog-body { padding: 28px; font: 400 15px/1.55 "DM Sans", ui-sans-serif, system-ui, sans-serif; }
+.closing-section .resume-dialog h2 { max-width: none; margin: 0 0 10px; font-size: 28px; line-height: 1.15; letter-spacing: -.03em; }
+.resume-dialog p { margin: 0 0 18px; color: #d4d1dd; }
+.resume-dialog label { display: block; margin-bottom: 6px; font-weight: 600; }
+.resume-dialog input[type="email"] { width: 100%; height: 48px; padding: 0 16px; border: 1px solid rgba(243, 244, 244, .35); border-radius: 14px; background: rgba(246, 239, 226, .1); color: inherit; font-size: 16px; }
+.resume-dialog input::placeholder { color: #f6efe299; }
+.resume-dialog input:focus-visible, .resume-dialog button:focus-visible { outline: 2px solid #F0A4CC; outline-offset: 2px; }
+.resume-dialog a { color: #F0A4CC; text-decoration: underline; text-underline-offset: 3px; }
+.resume-trap { position: absolute; left: -9999px; width: 1px; height: 1px; opacity: 0; }
+.resume-dialog .resume-error { min-height: 1.55em; margin: 8px 0 12px; color: #ffb3c7; font-size: 14px; }
+.resume-actions { display: flex; justify-content: flex-end; gap: 10px; }
+.resume-dialog button { min-height: 44px; padding: 0 20px; border: 1px solid rgba(243, 244, 244, .35); border-radius: 999px; background: none; color: inherit; font-weight: 600; cursor: pointer; }
+.resume-dialog button.resume-action { border-color: #F0A4CC; background: #F0A4CC; color: #1a1620; }
+.resume-dialog button:disabled { opacity: .6; cursor: progress; }

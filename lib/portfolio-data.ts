@@ -415,21 +415,3 @@ export const portfolio = {
     { title: 'SnowPro Associate: Platform, Snowflake', date: 'February 2026' },
   ],
 } as const
-
-export function resumeText() {
-  const lines = [
-    portfolio.name.toUpperCase(), 'SOFTWARE ENGINEER / AI & ML / LOS ANGELES', '',
-    portfolio.email, portfolio.github, portfolio.linkedin, portfolio.location, '',
-    'PROFILE', portfolio.intro, '', 'EXPERIENCE',
-    ...portfolio.experience.flatMap((item) => [`${item.role} — ${item.organization}`, item.dates, ...item.bullets.map((bullet) => `• ${bullet}`), '']),
-    'SELECTED PROJECTS',
-    ...portfolio.projects.flatMap((project) => [`${project.number}. ${project.title} — ${project.category}`, project.tagline, project.summary, `Outcome: ${project.outcome}`, ...project.details.map((detail) => `• ${detail}`), '']),
-    'EDUCATION',
-    ...portfolio.education.flatMap((item) => [`${item.degree} — ${item.institution}`, item.date, item.stamp, `Coursework: ${item.coursework.join(', ')}`, '']),
-    'PUBLICATIONS',
-    ...portfolio.publications.flatMap((paper) => [paper.title, `${paper.authors}. ${paper.venue}, ${paper.date}`, paper.href, '']),
-    'CERTIFICATIONS', ...portfolio.certifications.map((item) => `${item.title}, ${item.date}`), '',
-    'TECHNICAL TOOLKIT', ...portfolio.skills.map((group) => `${group.category}: ${group.items.join(', ')}`),
-  ]
-  return lines.join('\n')
-}

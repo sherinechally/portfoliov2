@@ -4,11 +4,12 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import gsap from 'gsap'
 import DottedTrailCursor from '@/components/ui/dotted-trail-cursor'
 import { ScrollTrigger } from 'gsap/ScrollTrigger'
-import { ArrowDown, ArrowDownRight, ArrowRight, ArrowUpRight, Code2, Network, Mail, MapPin, Play } from 'lucide-react'
+import { ArrowDown, ArrowRight, ArrowUpRight, Code2, Network, Mail, MapPin, Play } from 'lucide-react'
 import { PortfolioHero } from '@/components/ui/portfolio-hero'
 import { GrainDissolve } from '@/components/ui/grain-dissolve'
 import { WorksWheel, type WorksWheelItem } from '@/components/ui/works-wheel'
-import { portfolio, resumeText } from '@/lib/portfolio-data'
+import { ResumeRequest } from '@/components/ui/resume-request'
+import { portfolio } from '@/lib/portfolio-data'
 
 gsap.registerPlugin(ScrollTrigger)
 
@@ -75,7 +76,6 @@ export default function OverprintSwarmTemplate() {
   const [tourStep, setTourStep] = useState<number | null>(null)
   const sections = useMemo(() => nav.map(([name, href]) => ({ name, href })), [])
   const visibleProjects = useMemo(() => filter ? portfolio.projects.filter((project) => project.tags.includes(filter)) : portfolio.projects, [filter])
-  const resumeHref = `data:text/plain;charset=utf-8,${encodeURIComponent(resumeText())}`
   const [activeSection, setActiveSection] = useState<string | null>(null)
 
   useEffect(() => {
@@ -254,7 +254,7 @@ export default function OverprintSwarmTemplate() {
 
       <footer className="closing-section" id="contact" aria-labelledby="contact-title">
         <i className="section-rule" aria-hidden="true" /><p className="eyebrow">06 — WHAT&apos;S NEXT</p><h2 id="contact-title"><span>Let&apos;s build</span><span className="closing-accent">something</span><span>meaningful.</span></h2><p className="closing-copy">Interested in software engineering, AI/ML, and building secure, responsible intelligent systems.</p>
-        <div className="contact-grid"><a href={`mailto:${portfolio.email}`}><Mail size={17} /><span>{portfolio.email}</span><ArrowUpRight size={15} /></a><a href={portfolio.github} target="_blank" rel="noreferrer"><Code2 size={17} /><span>GitHub / @sherinechally</span><ArrowUpRight size={15} /></a><a href={portfolio.linkedin} target="_blank" rel="noreferrer"><Network size={17} /><span>LinkedIn / sherinechally</span><ArrowUpRight size={15} /></a><a href={resumeHref} download="Sherine-Chally-Resume.txt"><ArrowDown size={17} /><span>Download résumé · TXT</span><ArrowDownRight size={15} /></a><span className="location-line"><MapPin size={17} />{portfolio.location}</span></div>
+        <div className="contact-grid"><a href={`mailto:${portfolio.email}`}><Mail size={17} /><span>{portfolio.email}</span><ArrowUpRight size={15} /></a><a href={portfolio.github} target="_blank" rel="noreferrer"><Code2 size={17} /><span>GitHub / @sherinechally</span><ArrowUpRight size={15} /></a><a href={portfolio.linkedin} target="_blank" rel="noreferrer"><Network size={17} /><span>LinkedIn / sherinechally</span><ArrowUpRight size={15} /></a><ResumeRequest /><span className="location-line"><MapPin size={17} />{portfolio.location}</span></div>
         <div className="footer-bottom"><span>DESIGNED WITH INTENTION. BUILT WITH CURIOSITY.</span><a href="#top">BACK TO THE TOP ↑</a></div><Mark className="footer-crops" />
       </footer>
 
