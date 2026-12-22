@@ -1,31 +1,14 @@
 import { guideSystemPrompt } from '@/lib/guide-knowledge'
 import { GUIDE_LIMITS, type GuideMessage } from '@/lib/guide-chat'
+import { createLimit, fail, sameOrigin } from '@/lib/request-guard'
 
 export const runtime = 'nodejs'
 export const maxDuration = 30
 
 const UPSTREAM_TIMEOUT_MS = 20_000
 
-/* Best-effort limits. Each server instance keeps its own counts, so the hard cap on cost is the spend limit
- * set with the provider (Gemini's free tier simply stops). */
-const PER_MINUTE = 8
-const PER_DAY = 60
-const DAY_MS = 86_400_000
-const visits = new Map<string, number[]>()
-
-function limited(ip: string) {
-  const now = Date.now()
-  const recent = (visits.get(ip) ?? []).filter((time) => now - time < DAY_MS)
-  const blocked = recent.length >= PER_DAY || recent.filter((time) => now - time < 60_000).length >= PER_MINUTE
-  if (!blocked) recent.push(now)
-  visits.delete(ip)
-  visits.set(ip, recent)
-  if (visits.size > 5000) visits.delete(visits.keys().next().value as string)
-  return blocked
-}
-
-const fail = (status: number, error: string) =>
-  Response.json({ error }, { status, headers: { 'Cache-Control': 'no-store' } })
+// The hard cap on cost is the spend limit set with the provider (Gemini's free tier simply stops).
+const limited = createLimit(60_000, 8, 60)
 
 /** The last few turns, trimmed and checked. Returns null for anything the page itself would not send. */
 function readMessages(body: unknown): GuideMessage[] | null {
@@ -40,16 +23,6 @@ function readMessages(body: unknown): GuideMessage[] | null {
     messages.push({ role, content })
   }
   return messages
-}
-
-function sameOrigin(request: Request) {
-  const origin = request.headers.get('origin')
-  if (!origin) return false
-  try {
-    return new URL(origin).host === (request.headers.get('x-forwarded-host') ?? request.headers.get('host'))
-  } catch {
-    return false
-  }
 }
 
 type Provider = {
@@ -153,8 +126,7 @@ export async function POST(request: Request) {
     return fail(503, 'not_configured')
   }
 
-  const ip = request.headers.get('x-real-ip') ?? request.headers.get('x-forwarded-for')?.split(',')[0].trim() ?? 'unknown'
-  if (limited(ip)) return fail(429, 'rate_limited')
+  if (limited(request)) return fail(429, 'rate_limited')
 
   const timeout = new AbortController()
   const timer = setTimeout(() => timeout.abort(), UPSTREAM_TIMEOUT_MS)
