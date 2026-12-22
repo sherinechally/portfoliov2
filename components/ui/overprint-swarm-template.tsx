@@ -39,6 +39,23 @@ const wheelTitle: Record<string, string> = {
   'contextual-content-moderation': 'Content Moderation',
 }
 
+/** Skill labels whose project or role tag is worded differently. */
+const skillTag: Record<string, string> = {
+  'INT8 Quantization': 'INT8',
+  'Model Pruning': 'Pruning',
+  'OWASP Agentic AI Controls': 'OWASP',
+  'REST APIs': 'APIs',
+}
+const tagged = (items: readonly { tags: readonly string[] }[], tag: string) => items.some((item) => item.tags.includes(tag))
+
+/** A skill opens the projects that use it, or the role where it was used. With neither, it is just a label. */
+function skillTarget(skill: string) {
+  const tag = skillTag[skill] ?? skill
+  if (tagged(portfolio.projects, tag)) return { tag, section: 'projects' } as const
+  if (tagged(portfolio.experience, tag)) return { tag, section: 'experience' } as const
+  return null
+}
+
 function wheelItemsFor(projects: typeof portfolio.projects): WorksWheelItem[] {
   return projects.flatMap((project) => {
     const image = project.previews?.[0]?.src ?? project.shots?.[0]?.src
@@ -197,7 +214,7 @@ export default function OverprintSwarmTemplate() {
             </div>
           </div>
           <div className="about-portrait">
-            <GrainDissolve src="/sherine-portrait-bw.png" alt="Black-and-white portrait of Sherine Chally" mode="photo" density={1.4} />
+            <GrainDissolve src="/sherine-portrait-bw.webp" alt="Black-and-white portrait of Sherine Chally" mode="photo" density={1.4} />
           </div>
         </div>
       </section>
@@ -216,13 +233,23 @@ export default function OverprintSwarmTemplate() {
 
       <section className="portfolio-section skills-section" id="skills" aria-labelledby="skills-title">
         <i className="section-rule" aria-hidden="true" /><SectionHeading index="04" label="THE TOOLKIT" title="Tools of the Trade." id="skills-title" />
-        <div className="toolkit-grid">{portfolio.skills.map((group, index) => <article className={`toolkit-card ink-${group.ink}`} key={group.category} data-assemble data-tilt={index % 2 ? 3 : -3}><span className="toolkit-index">INK PLATE 0{index + 1}</span><h3>{group.category}</h3><div className="toolkit-labels">{group.items.map((item) => <button key={item} className="tool-label" onClick={() => { setFilter((current) => current === item ? null : item); document.querySelector('#projects')?.scrollIntoView({ behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' }) }} aria-label={`Filter projects tagged ${item}`}>{item}</button>)}</div></article>)}</div>
-        <p className="toolkit-note">A working toolkit, not a scorecard. Select a label to find related project work where available.</p>
+        <div className="toolkit-grid">{portfolio.skills.map((group, index) => <article className={`toolkit-card ink-${group.ink}`} key={group.category} data-assemble data-tilt={index % 2 ? 3 : -3}><span className="toolkit-index">INK PLATE 0{index + 1}</span><h3>{group.category}</h3><div className="toolkit-labels">{group.items.map((item) => {
+          const target = skillTarget(item)
+          if (!target) return <span key={item} className="tool-label is-static">{item}</span>
+          return <button key={item} className="tool-label" onClick={() => { if (target.section === 'projects') setFilter(target.tag); document.getElementById(target.section)?.scrollIntoView({ behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' }) }} aria-label={target.section === 'projects' ? `Show projects that use ${item}` : `Show the role where I used ${item}`}>{item}</button>
+        })}</div></article>)}</div>
+        <p className="toolkit-note">A working toolkit, not a scorecard. Select an underlined label to see where I used it.</p>
       </section>
 
       <section className="portfolio-section education-section" id="education" aria-labelledby="education-title">
         <i className="section-rule" aria-hidden="true" /><SectionHeading index="05" label="ALWAYS LEARNING" title="Learning is part of the system." id="education-title" />
         <div className="academic-grid">{portfolio.education.map((record, index) => <article className="academic-card" key={record.institution} data-assemble data-tilt={index ? 3 : -3}><div className="academic-header"><span>ACADEMIC RECORD / 0{index + 1}</span><span className="academic-seal">{index ? 'SRM' : 'UCLA'}</span></div><p className="academic-date">{record.date}</p><h3>{record.degree}</h3><p className="academic-school">{record.institution}</p><span className="academic-stamp">{record.stamp}</span><div className="academic-rule" /><p className="eyebrow">SELECTED COURSEWORK</p><ul>{record.coursework.map((course) => <li key={course}>{course}</li>)}</ul></article>)}</div>
+        <div className="record-list" data-assemble>
+          <p className="eyebrow">PUBLICATION</p>
+          {portfolio.publications.map((paper) => <a className="record-row" key={paper.href} href={paper.href} target="_blank" rel="noreferrer"><span><strong>{paper.title}</strong><small>{paper.authors}. {paper.summary}</small></span><em>{paper.venue} · {paper.date} <ArrowUpRight size={14} aria-hidden="true" /></em></a>)}
+          <p className="eyebrow">CERTIFICATIONS</p>
+          {portfolio.certifications.map((item) => <div className="record-row" key={item.title}><span><strong>{item.title}</strong></span><em>{item.date}</em></div>)}
+        </div>
       </section>
 
       <footer className="closing-section" id="contact" aria-labelledby="contact-title">

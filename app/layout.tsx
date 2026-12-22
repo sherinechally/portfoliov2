@@ -1,9 +1,11 @@
 import { Analytics } from '@vercel/analytics/next'
 import type { Metadata, Viewport } from 'next'
+import { siteUrl } from '@/lib/site'
 import './globals.css'
 import './overprint.css'
 
 export const metadata: Metadata = {
+  metadataBase: new URL(siteUrl),
   title: 'Sherine Chally — Software Engineer · AI & ML',
   description: 'Sherine Chally is a software engineer building scalable systems, intelligent applications, and responsible AI. Explore selected work, experience, and technical focus.',
   keywords: ['Sherine Chally', 'Software Engineer', 'AI', 'Machine Learning', 'Responsible AI', 'Backend Engineering'],
@@ -11,8 +13,9 @@ export const metadata: Metadata = {
     title: 'Sherine Chally — Engineering. Intelligence. Responsibly.',
     description: 'Scalable systems, intelligent applications, and responsible AI.',
     type: 'website',
+    siteName: 'Sherine Chally',
   },
-  generator: 'v0.app',
+  twitter: { card: 'summary_large_image' },
   icons: {
     icon: '/site-icon.png',
     apple: '/site-icon.png',
