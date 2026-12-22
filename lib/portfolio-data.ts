@@ -84,7 +84,7 @@ export const portfolio = {
       href: 'https://github.com/sherinechally/ReflectiveHybridRAGforRecommendation',
       details: ['Improved Hit Rate@1 from 12.5% to 37.5% on the Agent Society Goodreads benchmark.', 'Combined dense and sparse retrieval, then added a sidecar reflection layer so the model reasons from a taste profile instead of raw logs alone.'],
       previews: [
-        { src: '/projects/rag/preview.png', alt: 'An orange particle field inside a wireframe cube, the cover for the reflective hybrid RAG project.', fit: 'cover' },
+        { src: '/projects/rag/preview.webp', alt: 'An orange particle field inside a wireframe cube, the cover for the reflective hybrid RAG project.', fit: 'cover' },
         { src: '/projects/rag/architecture.jpg', alt: 'System architecture slide: memory, reflection, and reasoning.', fit: 'contain' },
         { src: '/projects/rag/sidecar.jpg', alt: 'Sidecar reflection memory workflow.', fit: 'contain' },
         { src: '/projects/rag/results.jpg', alt: 'Hit Rate results for the baseline, raw retrieval, and the reflective agent.', fit: 'contain' },
@@ -256,7 +256,7 @@ export const portfolio = {
         'The screenshots are the public pages around that work: the Youth for Responsible AI site, the AI Safety Literacy Kit, and the blog.',
       ],
       previews: [
-        { src: '/projects/ai-incident/preview.png', alt: 'The Youth for Responsible AI mark, y4rai, on a blue field.', fit: 'cover' },
+        { src: '/projects/ai-incident/preview.webp', alt: 'The Youth for Responsible AI mark, y4rai, on a blue field.', fit: 'cover' },
       ],
       shots: [
         { src: '/projects/ai-incident/site.jpg', label: 'Youth for Responsible AI', alt: 'Youth for Responsible AI homepage, with a documented incident, the literacy kit, and the tooling track.' },
@@ -285,7 +285,7 @@ export const portfolio = {
       href: 'https://github.com/sherinechally/CS260D_Final_Project',
       details: ['A small U-Net adds bounded noise, and the poisoned images keep their original labels.', 'On MNIST the dense poisoned model stayed at 97.61%. A 60% L1 prune, with no fine-tuning, dropped it to 85.56%.', 'A fixed poison class and target class, on MNIST and on CIFAR-10, did not isolate that drop to the target class.'],
       previews: [
-        { src: '/projects/pruning/preview.png', alt: 'Blue source code on a dark screen, the field behind the pruning and data-poisoning project.', fit: 'cover' },
+        { src: '/projects/pruning/preview.webp', alt: 'Blue source code on a dark screen, the field behind the pruning and data-poisoning project.', fit: 'cover' },
       ],
       lead: [
         'I studied a check that most compression pipelines skip. A network can look fine at full size, and then lose accuracy the moment a large share of its weights is deleted, because nothing retrains it afterward.',
@@ -335,7 +335,7 @@ export const portfolio = {
       tagline: 'The harm is in the thread, not in the last message.',
       summary: 'An inference-time supervisor that reads the conversation so far and blocks a reply before the chatbot sees the harmful turn.',
       outcome: 'F1 0.717 at 85% recall', tags: ['Llama', 'HateBERT', 'Content Moderation', 'Inference-Time'], organization: 'UCLA · CS 263', visual: 'moderation',
-      href: 'https://github.com/sherinehannahchally/CS263_FinalProject_ContentModeration',
+      href: 'https://github.com/sherinechally/CS263_FinalProject_ContentModeration',
       details: ['A chatbot and a supervisor keep two histories, so a blocked turn never enters the reply context.', 'On 400 synthetic conversations, multi-shot 1B reaches F1 0.717 and 85% recall. HateBERT’s F1 is 0.799, and it catches escalation late.', 'A separate 50-conversation check of the two 1B prompts is not the same table.'],
       previews: [
         { src: '/projects/moderation/preview.jpg', alt: 'A phone open to a chat assistant, held up in front of a larger screen asking what is on the agenda.', fit: 'cover' },
@@ -387,7 +387,7 @@ export const portfolio = {
   experience: [
     { year: '2026', role: 'Tech Fellow', organization: 'Youth for Responsible AI', dates: 'July 2026 – September 2026', bullets: ['Developed the AI Incident Tracker dashboard for the Tooling Track, supporting responsible AI education.'], tags: ['Python', 'React', 'Responsible AI'] },
     { year: '2026', role: 'AI/ML Intern', organization: 'iDox AI', dates: 'June 2026 – August 2026', bullets: ['Designed governance and human approval controls for multi-agent AI systems.', 'Passed all 20 benchmark cases.'], tags: ['LangGraph', 'OWASP', 'AI Safety'] },
-    { year: '2022–2025', role: 'Software Engineer II', organization: 'Morgan Stanley', dates: 'January 2024 – July 2025', bullets: ['Migrated 30+ mainframe jobs and 24 input feeds.', 'Built scalable distributed architecture using APIs and message queues.', 'Independently implemented mTLS for PostgreSQL.'], tags: ['Java', 'APIs', 'Message Queues', 'PostgreSQL'] },
+    { year: '2022–2025', role: 'Software Engineer II', organization: 'Morgan Stanley', dates: 'January 2024 – July 2025', bullets: ['Migrated 30+ mainframe jobs and 24 input feeds.', 'Built scalable distributed architecture using APIs and message queues.', 'Independently implemented mTLS for PostgreSQL.'], tags: ['Java', 'APIs', 'Message Queues', 'PostgreSQL', 'mTLS'] },
     { year: '2022–2025', role: 'Software Engineer I', organization: 'Morgan Stanley', dates: 'January 2023 – December 2023', bullets: ['Led a production application migration from Angular 8 to Angular 16.', 'Improved code hygiene compliance from 0.86% to 100%.', 'Earned a departmental Certificate of Recognition.'], tags: ['Angular', 'TypeScript'] },
     { year: '2022–2025', role: 'Technology Analyst and Spring Analyst Intern', organization: 'Morgan Stanley', dates: 'January 2022 – December 2022', bullets: ['Built a self-service dashboard that replaced emailed file requests to developers.'], tags: ['Internal Tools', 'Dashboard'] },
   ] satisfies Experience[],
@@ -399,8 +399,20 @@ export const portfolio = {
     { category: 'Infrastructure and security', ink: 'orange', items: ['AWS', 'Docker', 'Jenkins', 'Linux', 'mTLS', 'OWASP Agentic AI Controls'] },
   ],
   education: [
-    { institution: 'University of California, Los Angeles', degree: 'Master of Engineering — Data Science', date: 'Expected December 2026', stamp: 'IN PROGRESS', coursework: ['Large-Scale Machine Learning', 'Big Data Analytics', 'Natural Language Processing', 'Neural Networks & Deep Learning'] },
+    { institution: 'University of California, Los Angeles', degree: 'Master of Engineering — Data Science', date: 'Completed December 2026', stamp: 'COMPLETED', coursework: ['Large-Scale Machine Learning', 'Big Data Analytics', 'Natural Language Processing', 'Neural Networks & Deep Learning'] },
     { institution: 'SRM Institute of Science and Technology', degree: 'B.Tech — Computer Science and Engineering', date: 'Graduated May 2022', stamp: 'GPA 3.88 / 4.00', coursework: ['Machine Learning', 'Data Science', 'Artificial Intelligence', 'Data Structures & Algorithms', 'Operating Systems', 'Database Management Systems'] },
+  ],
+  publications: [
+    {
+      title: 'Monitoring Untrusted Cyber-Offense Agents: A Control Evaluation on Real-Vulnerability Reproduction Tasks',
+      authors: 'Sherine Chally (first author) and Justin Jenish', venue: 'arXiv:2611.38092', date: 'November 2026',
+      href: 'https://arxiv.org/abs/2611.38092',
+      summary: 'Tests whether a weaker, trusted model can catch an untrusted AI agent pursuing a hidden side objective while it reproduces real software vulnerabilities, across 300 episodes on CyberGym.',
+    },
+  ],
+  certifications: [
+    { title: 'Technical AI Safety, BlueDot Impact', date: 'July 2026' },
+    { title: 'SnowPro Associate: Platform, Snowflake', date: 'February 2026' },
   ],
 } as const
 
@@ -414,6 +426,9 @@ export function resumeText() {
     ...portfolio.projects.flatMap((project) => [`${project.number}. ${project.title} — ${project.category}`, project.tagline, project.summary, `Outcome: ${project.outcome}`, ...project.details.map((detail) => `• ${detail}`), '']),
     'EDUCATION',
     ...portfolio.education.flatMap((item) => [`${item.degree} — ${item.institution}`, item.date, item.stamp, `Coursework: ${item.coursework.join(', ')}`, '']),
+    'PUBLICATIONS',
+    ...portfolio.publications.flatMap((paper) => [paper.title, `${paper.authors}. ${paper.venue}, ${paper.date}`, paper.href, '']),
+    'CERTIFICATIONS', ...portfolio.certifications.map((item) => `${item.title}, ${item.date}`), '',
     'TECHNICAL TOOLKIT', ...portfolio.skills.map((group) => `${group.category}: ${group.items.join(', ')}`),
   ]
   return lines.join('\n')

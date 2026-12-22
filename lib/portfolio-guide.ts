@@ -109,7 +109,7 @@ const stories: Story[] = [
     href: '/#experience',
     overview: [
       { title: 'Morgan Stanley', line: '3.5 years, analyst to Software Engineer II.', href: '/#experience' },
-      { title: 'UCLA', line: 'MEng in Data Science, in progress.', href: '/#education' },
+      { title: 'UCLA', line: 'MEng in Data Science, completed December 2026.', href: '/#education' },
       { title: 'Toolkit', line: 'The languages and systems the projects sit on.', href: '/#skills' },
       { title: 'Contact', line: portfolio.email, href: '/#contact' },
     ],
@@ -121,6 +121,23 @@ export const portfolioGuide: PortfolioGuide = {
   placeholder: 'Ask about the work…',
   stories,
   base,
+  offline: offlineAnswer,
+  followups: ['What did she do at Morgan Stanley?', 'What has she published?', "What's her tech stack?", 'How do I reach her?'],
+}
+
+/** Used when the live guide can't answer: no key, a rate limit, or a network failure. It only says what the page already says. */
+function offlineAnswer(question: string, status?: number) {
+  const q = question.toLowerCase()
+  let match: Story | undefined, score = 0
+  for (const story of stories) {
+    if (story.prompt === question) { match = story; break }
+    for (const word of story.keywords ?? []) if (word.length > score && q.includes(word)) { match = story; score = word.length }
+  }
+  const contact = `[email Sherine](mailto:${portfolio.email})`
+  const lead = status === 429 ? "That's a lot of questions in a short time, so the live guide needs a break." : "The live guide can't answer right now."
+  if (!match) return `${lead} You can browse [the projects](/#projects) or [her experience](/#experience), or ${contact}.`
+  const links = (match.overview ?? []).slice(0, 4).map((item) => `- [${item.title}](${item.href}): ${item.line}`).join('\n')
+  return `${lead} Here is the short version from the page.\n${match.reply.join(' ')}\n${links}`
 }
 
 export function openGuide(story: Story) {

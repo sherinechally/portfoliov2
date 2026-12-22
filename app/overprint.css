@@ -96,3 +96,36 @@
   @media(max-width:680px){.study{width:min(46rem,calc(100% - 36px));padding-top:36px}.study h1{font-size:clamp(34px,10vw,46px);letter-spacing:-.02em;line-height:1.02}.study-bar{flex-wrap:wrap;gap:8px 14px}.study-bar .brand{width:100%;margin:0}.study-clips{grid-template-columns:1fr;max-width:280px}.shot-frame{height:140px}.study-shots.is-wrap figure{flex-basis:calc(50% - 6px);max-width:calc(50% - 6px)}.project-preview{height:165px}.project-preview img{height:165px}.project-preview.is-feature,.project-preview.is-feature img{height:220px}}
   .masthead nav a[aria-current="location"]{color:#F0A4CC;text-decoration:underline;text-underline-offset:4px}
 }
+
+/* The hero keeps its height when a visitor prefers reduced motion. Without this it collapsed to nothing on wide screens. */
+@media (prefers-reduced-motion: reduce) {
+  .hero-run:has(.agent-hero) { height: 100svh; min-height: 680px; }
+  .hero-run .hero-stage.agent-hero { height: 100%; }
+}
+
+/* Small type that had dropped to 7 to 9px. */
+.overprint-portfolio {
+  .experience-date, .academic-date, .academic-header, .toolkit-index, .toolkit-note, .academic-card > .eyebrow, .academic-card li,
+  .identity-item, .identity-item small, .company-accordion > summary small, .experience-year span, .tech-tag, .footer-bottom, .footer-bottom a { font-size: 11px; }
+  .contact-grid > a, .contact-grid .location-line { font-size: 14px; }
+  .academic-stamp { position: static; display: inline-block; margin-top: 14px; font-size: 10px; }
+  .tool-label.is-static { cursor: default; font: 400 16px/1.5 var(--sans, inherit); font-family: inherit; }
+  button.tool-label { text-decoration: underline; text-decoration-color: color-mix(in srgb, currentColor 40%, transparent); text-underline-offset: 3px; }
+}
+.record-list { margin-top: 48px; }
+.record-list .eyebrow { margin: 0 0 6px; color: var(--muted); font-size: 11px; }
+.record-row + .eyebrow { margin-top: 32px; }
+.record-row { display: flex; align-items: baseline; justify-content: space-between; gap: 8px 32px; padding: 16px 0; border-top: 1px solid var(--line); color: var(--ink); text-decoration: none; }
+.record-row strong { display: block; font-size: 17px; font-weight: 600; line-height: 1.35; }
+.record-row small { display: block; max-width: 72ch; margin-top: 6px; color: var(--muted); font-size: 14px; line-height: 1.55; }
+.record-row em { display: inline-flex; flex: none; align-items: center; gap: 6px; color: var(--muted); font-size: 13px; font-style: normal; }
+a.record-row:hover strong, a.record-row:focus-visible strong { text-decoration: underline; text-underline-offset: 4px; }
+@media (max-width: 680px) {
+  .record-row { flex-direction: column; }
+  .works-wheel ol { max-width: 46vw; }
+  .works-wheel ol button { font-size: 13px !important; line-height: 1.7; }
+  .overprint-portfolio .masthead nav { max-width: 100%; gap: 4px 9px; }
+  .overprint-portfolio .masthead nav a { font-size: 9.5px; letter-spacing: 0; }
+}
+.overprint-portfolio .works-section .works-filter { right: auto; display: flex; flex-direction: column; align-items: flex-start; gap: 6px; max-width: min(220px, 42vw); }
+.overprint-portfolio .works-filter :is(p, button) { margin: 0; font-size: 13px; text-align: left; }

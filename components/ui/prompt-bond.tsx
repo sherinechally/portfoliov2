@@ -2,6 +2,9 @@
 "use client";
 
 import * as React from "react";
+import { flushSync } from "react-dom";
+import { GuideReply } from "./guide-reply";
+import { askGuide, GUIDE_LIMITS, GuideError, type GuideMessage } from "@/lib/guide-chat";
 import { useThree } from "@react-three/fiber";
 import { ShaderGradient, ShaderGradientCanvas } from "@shadergradient/react";
 import { type ClassValue, clsx } from "clsx";
@@ -1393,6 +1396,17 @@ function check(w:World,L:Layout):Beat{
   home(w,L,3.5),
  ]};
 }
+/** A real answer from the guide: the reply bubble opens at once and fills as the words arrive. */
+function answer(w:World,L:Layout):Beat{
+ const k=L.k,R=L.reply;
+ return {still:1.2,seq:[
+  [w.rows[4],{dy:8*k},{duration:.01,at:0}],
+  [w.rows[4],{o:1,dy:0},{duration:.35,ease:settle,at:0}],
+  [w.eyes[0],{lid:.35},{duration:.3,at:.1}],
+  lookAt(w,{x:R.x+R.w/2,y:R.y+20*k},.1),
+  [w.eyes[0],{lid:0},{duration:.3,at:.8}],
+ ]};
+}
 /** Beat 7: what is worth keeping settles on the "kept" line, then leaves the body two ways: a memory is carried out along a tendril
  * and placed among the memories, and a report is carried out the other way. Both take shape and start to float, where a later
  * thought can find them. */
@@ -1496,7 +1510,14 @@ type Fold={prompt:string;kept:string};
 const UiContext=React.createContext(1);
 /** Keys and focus belong to a story when they come from inside it (or its scene), or from the page itself. */
 function ownsKeys(stage:HTMLElement|null,target:Element|null){const host=stage?.closest('[data-slot=prompt-bond]')??stage;return !target||target===document.body||target===document.documentElement||!host||host.contains(target);}
-export type PortfolioGuide={stories:Story[];base:Env;headline:readonly[string,string];placeholder?:string};
+export type PortfolioGuide={stories:Story[];base:Env;headline:readonly[string,string];placeholder?:string;
+ /** Questions offered under a finished answer. */
+ followups?:string[];
+ /** What to say when the live guide can't answer. */
+ offline?:(question:string,status?:number)=>string;
+};
+/** A question put to the live guide. Null while the scene is only playing one of its scripted stories. */
+type Live={text:string;status:'waiting'|'streaming'|'done'|'offline'};
 function PromptBondImpl({moving,quiet,guide,onGuide}:{moving:boolean;active?:boolean;quiet:boolean;guide?:PortfolioGuide;onGuide?:(story:Story)=>void}){
  const guideRef=React.useRef<PortfolioGuide|null>(guide??null);
  guideRef.current=guide??null;
@@ -1527,9 +1548,34 @@ function PromptBondImpl({moving,quiet,guide,onGuide}:{moving:boolean;active?:boo
  const clock_=React.useRef(0),pointer=React.useRef<Point|null>(null),checkRef=React.useRef(false);
  const typing=React.useRef<{text:string;at:number;fast:boolean;n:number}|null>(null),typed=React.useRef(false),idle=React.useRef<number|null>(null);
  const scene=React.useRef({cells:Array.from({length:17},():MembraneCell=>({x:0,y:0,hw:0,hh:0,r:0,tone:0,rot:0,w:1})),strands:Array.from({length:8},():MembraneStrand=>({ax:0,ay:0,bx:0,by:0,r:0,tone:0,taper:0,w:1}))});
+ const [live,setLive]=React.useState<Live|null>(null);
+ const liveRef=React.useRef(false),chat=React.useRef<GuideMessage[]>([]),request=React.useRef<AbortController|null>(null);
+ const demo=React.useRef(false),asked=React.useRef<string[]>([]);
+ const answered=live?.status==='done'||live?.status==='offline';
+ React.useEffect(()=>()=>request.current?.abort(),[]);
+ /* Ask the live guide. The answer streams into the reply bubble; if it can't be reached, the page's own summary stands in. */
+ const ask=React.useCallback(async(question:string)=>{
+  request.current?.abort();
+  const control=new AbortController();request.current=control;
+  liveRef.current=true;asked.current=[...asked.current,question];setLive({text:'',status:'waiting'});
+  const turn:GuideMessage={role:'user',content:question};let text='';
+  const remember=()=>{if(text.trim())chat.current=[...chat.current,turn,{role:'assistant' as const,content:text.trim().slice(0,GUIDE_LIMITS.answer)}].slice(-(GUIDE_LIMITS.turns-1));};
+  const slow=window.setTimeout(()=>{if(!text)control.abort('slow');},25000);
+  try{
+   await askGuide([...chat.current,turn],control.signal,t=>{text=t;if(!control.signal.aborted)setLive({text:t,status:'streaming'});});
+   if(control.signal.aborted)return;
+   remember();setLive({text,status:'done'});
+  }catch(error){
+   if(control.signal.aborted&&control.signal.reason!=='slow'){if(request.current===control)remember();return;}
+   if(text.trim()){remember();setLive({text:`${text.trim()}\n\nThe connection dropped there. Ask again and I'll pick it up.`,status:'offline'});}
+   else setLive({text:guideRef.current?.offline?.(question,error instanceof GuideError?error.status:undefined)??'The guide is unavailable right now.',status:'offline'});
+  }finally{window.clearTimeout(slow);}
+ },[]);
  const bonded=beat>0;
  const story=storyAt(run),lastFold=folds[folds.length-1];
- const upTo=beat===LAST&&stopped?stoppedAt:beat;
+ // a live answer stops at the reply: nothing is claimed as kept or noticed
+ const upTo=live?Math.min(beat,6):beat===LAST&&stopped?stoppedAt:beat;
+ const overview=!live&&upTo>=6?story.overview:undefined;
  // the environment follows the thread: every story played so far, then this one up to the current beat
  const played=React.useMemo(():Played[]=>folds.flatMap(f=>{const s=guideStories.find(x=>x.prompt===f.prompt);return s?[{s,upTo:f.kept?LAST:2}]:[];}),[folds,guideStories]);
  const env=React.useMemo(()=>envFor(guideBase,played,story,upTo),[guideBase,played,story,upTo]);
@@ -1702,19 +1748,30 @@ function PromptBondImpl({moving,quiet,guide,onGuide}:{moving:boolean;active?:boo
   });
   // a slot whose thing changed since the last beat: hidden if this beat surfaces it, otherwise simply there
   env.forEach((th,i)=>{if(th?.title!==prevEnv.current[i]?.title)w.nodes[i].o=th&&beat!==2&&beat!==7?1:0;});prevEnv.current=env;
-  const built=buildBeat(beat,w,L,story,sizes,folds.length>0,env,fresh,Boolean(guide));
+  const built=liveRef.current&&beat===6?answer(w,L):liveRef.current&&beat===LAST?{still:.4,seq:[[w.rows[4],{o:1,dy:0},{duration:.15,at:0}],...blink(w,.05)] as AnimationSequence}:buildBeat(beat,w,L,story,sizes,folds.length>0,env,fresh,Boolean(guide));
   // the settle starts from the still of whatever was reached (a stop lets the rest go), then releases what was held
   if(beat===LAST)panelPose(w,L,roam.current,stopped?reached.current:LAST,folds.length>0,env,story);
+  if(beat===LAST&&liveRef.current){floatPose(w,L,env);w.H.forEach(h=>Object.assign(h,zero));} // a live answer never held anything
   if(!built){if(beat===0)restPose(w,L,roam.current,env);return;}
   const own=++generation.current;let cancelled=false;
   const c=animate(built.seq,{defaultTransition:{ease:'easeInOut'}});
   controls.current=c;
-  if(quiet||!moving){c.pause();c.time=quiet?built.still:0;}
-  c.finished.then(()=>{if(cancelled||generation.current!==own||!state.current.moving||state.current.quiet)return;c.complete();setBeat(b=>Math.min(LAST,b+1));},()=>{});
+  if(quiet||!moving){c.pause();c.time=quiet||liveRef.current?built.still:0;}
+  c.finished.then(()=>{if(liveRef.current||cancelled||generation.current!==own||!state.current.moving||state.current.quiet)return;c.complete();setBeat(b=>Math.min(LAST,b+1));},()=>{});
   return()=>{cancelled=true;if(controls.current===c){c.stop();controls.current=null;}};
  // eslint-disable-next-line react-hooks/exhaustive-deps
  },[beat,ready,quiet,run]);
  React.useEffect(()=>{const c=controls.current;if(!c||quiet)return;if(moving)c.play();else c.pause();},[moving,quiet]);
+
+ /* A live question keeps its own time: the scene opens just long enough to read as motion, then waits on the answer.
+  * Reduced motion and Pause skip the movement, never the answer. */
+ const settled=beat===6&&answered;
+ React.useEffect(()=>{
+  if(!liveRef.current||beat===0||beat===LAST||beat===6&&!settled)return;
+  const still=quiet||!moving;
+  const id=window.setTimeout(()=>{controls.current?.complete();if(beat===2)setPrompt('');setBeat(beat===1?2:beat===2?6:LAST);},still?30:beat===1?2100:beat===2?700:450);
+  return()=>window.clearTimeout(id);
+ },[beat,settled,quiet,moving,ready]);
 
  /* Enter from anywhere on the page, or the field itself, begins the bond. An empty field types a thought first. */
  const nextPrompt=()=>storyAt(state.current.beat===0?0:state.current.run+1).prompt;
@@ -1731,6 +1788,9 @@ function PromptBondImpl({moving,quiet,guide,onGuide}:{moving:boolean;active?:boo
   const partial=!typed.current?guideStories.find(s=>s.prompt.startsWith(text)&&s.prompt!==text):undefined;
   if(partial){typeThenStart(partial.prompt,true);return;}
   typed.current=false;setNoted(false);setPicked(null);input.current?.blur();
+  // the scene's own idle demo stays scripted, so an open tab never spends a model call; anything a visitor sends is answered live
+  if(guideRef.current&&!demo.current)void ask(text.trim());
+  demo.current=false;
   // a thought that matches one of the stories plays that story; a keyword match does too. Anything else plays the next one in the cycle, or the first guide when this scene is a portfolio guide.
   const exact=guideStories.findIndex(s=>s.prompt===text.trim());
   const q=text.trim().toLowerCase();
@@ -1740,19 +1800,23 @@ function PromptBondImpl({moving,quiet,guide,onGuide}:{moving:boolean;active?:boo
   if(b===0){if(chosen>=0)setRun(chosen);else if(guideStories.some(s=>s.keywords?.length))setRun(0);setSent(text.trim());setBeat(1);return;}
   // a later thought: the last exchange folds away and the new one launches into the same panel
   const previous=storyAt(state.current.run);
-  setFolds(f=>[...f,{prompt:state.current.sent,kept:state.current.stopped?'':previous.kept.title}].slice(-3));
+  setFolds(f=>[...f,{prompt:state.current.sent,kept:state.current.stopped||chat.current.length||asked.current.length>1?'':previous.kept.title}].slice(-3));
   if(guideRef.current){
    setSent(text.trim());
    setPrompt('');
   }else if(still||!live)setSent(text.trim());else pending.current=text.trim();
   setStopped(false);setRun(r=>chosen>=0?chosen:guideStories.some(s=>s.keywords?.length)?0:r+1);setBeat(2);
- },[typeThenStart]);
+ },[typeThenStart,ask]);
  React.useLayoutEffect(()=>{startRef.current=start;},[start]);
  /* The send button is a stop button while the organism works: what was reached stays, the rest is let go. A row that has
   * already landed in the current beat counts as reached. */
- const stop=(e:React.MouseEvent)=>{
-  e.preventDefault(); // the same button is a submit button once the composer returns; the click's default action would send at once
+ const stop=(e?:React.MouseEvent)=>{
+  e?.preventDefault(); // the same button is a submit button once the composer returns; the click's default action would send at once
   const b=state.current.beat;if(b<2||b>=LAST)return;
+  if(liveRef.current){
+   request.current?.abort();setLive(l=>({text:l?.text||'Stopped before I answered. Ask me something else.',status:'done'}));
+   reached.current=7;setStoppedAt(7);setStopped(true);setPrompt('');controls.current?.complete();setBeat(LAST);return;
+  }
   const landed=LANDED[b]!==undefined&&(controls.current?.time??0)>=LANDED[b];
   reached.current=landed?b+1:b;setStoppedAt(reached.current);setStopped(true);controls.current?.complete();setBeat(LAST);
  };
@@ -1767,16 +1831,33 @@ function PromptBondImpl({moving,quiet,guide,onGuide}:{moving:boolean;active?:boo
   window.addEventListener('keydown',onEnter);return()=>window.removeEventListener('keydown',onEnter);
  },[start]);
 
+ /* A visitor who starts typing, or taps the field, while the scripted demo plays gets the composer back at once. */
+ const interrupt=React.useRef<(key?:string)=>void>(()=>{});
+ React.useLayoutEffect(()=>{interrupt.current=(key='')=>{
+  // render the open field before the next keystroke arrives, so fast typing loses nothing
+  flushSync(()=>{stop();setPrompt(key);});typed.current=key.length>0;
+  const field=input.current;field?.focus({preventScroll:true});field?.setSelectionRange(key.length,key.length);
+ };});
+ const scripted=Boolean(guide)&&!live&&beat>=2&&beat<LAST;
+ React.useEffect(()=>{
+  if(!scripted)return;
+  const onKey=(e:KeyboardEvent)=>{
+   if(e.key.length!==1||e.key===' '||e.metaKey||e.ctrlKey||e.altKey||e.isComposing||!ownsKeys(stage.current,e.target as HTMLElement))return;
+   e.preventDefault();interrupt.current(e.key);
+  };
+  window.addEventListener('keydown',onKey);return()=>window.removeEventListener('keydown',onKey);
+ },[scripted]);
+
  /* Nobody typing for a while: the page types a thought itself and sends it. Any key or tap cancels. */
  React.useEffect(()=>{
-  if(!moving||quiet||(beat!==0&&beat!==LAST))return;
+  if(!moving||quiet||live||(beat!==0&&beat!==LAST)||(beat===LAST&&overview))return;
   const clear=()=>{if(idle.current!==null){window.clearTimeout(idle.current);idle.current=null;}};
-  const arm=()=>{clear();idle.current=window.setTimeout(()=>{idle.current=null;if(typed.current||typing.current||state.current.prompt.trim())return;typeThenStart(nextPrompt(),false);},IDLE_MS);};
-  const activity=(e:Event)=>{if(typing.current&&!(e.type==='keydown'&&(e as KeyboardEvent).key==='Enter')){typing.current=null;if(!typed.current)setPrompt('');}arm();};
+  const arm=()=>{clear();idle.current=window.setTimeout(()=>{idle.current=null;if(typed.current||typing.current||state.current.prompt.trim())return;demo.current=true;typeThenStart(nextPrompt(),false);},IDLE_MS);};
+  const activity=(e:Event)=>{demo.current=false;if(typing.current&&!(e.type==='keydown'&&(e as KeyboardEvent).key==='Enter')){typing.current=null;if(!typed.current)setPrompt('');}arm();};
   window.addEventListener('keydown',activity,true);window.addEventListener('pointerdown',activity,true);
   arm();
   return()=>{clear();window.removeEventListener('keydown',activity,true);window.removeEventListener('pointerdown',activity,true);};
- },[moving,quiet,beat,typeThenStart]);
+ },[moving,quiet,live,beat,overview,typeThenStart]);
 
  const next=()=>{controls.current?.complete();setBeat(b=>Math.min(LAST,b+1));};
  const back=()=>{controls.current?.complete();setBeat(b=>Math.max(1,b-1));};
@@ -1786,10 +1867,10 @@ function PromptBondImpl({moving,quiet,guide,onGuide}:{moving:boolean;active?:boo
  const onPointer=(e:React.PointerEvent)=>{const s=stage.current?.getBoundingClientRect();if(!s)return;pointer.current={x:e.clientX-s.left,y:e.clientY-s.top};};
  const rows=rowsFor(story);
  const ui=React.useContext(UiContext);
- const cue=beat===8&&noted?'Noted. It will be there next time.':beat===LAST&&stopped?'Stopped. Whenever you’re ready.':beats[beat].cue;
+ const cue=live&&beat===6?'Reading the portfolio for you.':live&&beat===LAST&&!stopped?(live.status==='offline'?'Answered from the page itself.':'An AI answer, drawn from this portfolio. Please don\u2019t share private details.'):beat===8&&noted?'Noted. It will be there next time.':beat===LAST&&stopped?'Stopped. Whenever you’re ready.':beats[beat].cue;
  const composing=beat===0||beat===LAST,working=bonded&&!composing;
  const guideOpen=Boolean(guide&&sent&&beat>=2);
- const suggestions=beat===0?guideStories.slice(0,3).map(s=>s.prompt):beat===LAST?[storyAt(run+1).prompt]:[];
+ const suggestions=beat===0?guideStories.slice(0,3).map(s=>s.prompt):beat===LAST?(live?[...(guide?.followups??[]),...guideStories.map(s=>s.prompt)].filter(s=>!asked.current.includes(s)).slice(0,2):[storyAt(run+1).prompt]):[];
  React.useEffect(()=>{if(composing&&matchMedia('(hover:hover) and (pointer:fine)').matches)requestAnimationFrame(()=>{if(ownsKeys(stage.current,document.activeElement))input.current?.focus({preventScroll:true});});
  },[composing]);
  const renderParts=(ps:Part[])=><span className="chat-row-text">{ps.map((p,j)=>p.b?<b key={j}>{p.t}</b>:<span key={j}>{p.t}</span>)}</span>;
@@ -1807,14 +1888,14 @@ function PromptBondImpl({moving,quiet,guide,onGuide}:{moving:boolean;active?:boo
    <VariableProximity className="headline-part headline-one" text={guide?.headline[0]??'Every prompt.'} radius={Math.round(160*ui)} fromWeight={620} toWeight={800} paused={!moving}/>
    <VariableProximity className="headline-part headline-two" text={guide?.headline[1]??'A little more alive.'} radius={Math.round(160*ui)} fromWeight={340} toWeight={700} paused={!moving}/>
   </div></div>
-  <div className="prompt-theatre" role="group" aria-label="An illustrative prompt lifecycle">
-   <div className="chat-panel" ref={panel} data-open={guideOpen} data-guide-open={guideOpen} inert={!guideOpen}>
+  <div className="prompt-theatre" role="group" aria-label={guide?'Chat with the portfolio guide':'An illustrative prompt lifecycle'}>
+   <div className="chat-panel" ref={panel} data-live={live?.status} data-open={guideOpen} data-guide-open={guideOpen} inert={!guideOpen}>
     {lastFold&&<div className="chat-fold" ref={foldEl}><span className="chat-fold-prompt">› {lastFold.prompt}</span>{lastFold.kept&&<span className="chat-fold-kept"><AnimatedIcon name="bookmark" size="sm"/>{lastFold.kept}</span>}{folds.length>1&&<span className="chat-fold-more">+{folds.length-1} earlier</span>}</div>}
     <div className="chat-sent" ref={el=>{rowRefs.current[0]=el;}} style={guideOpen?{opacity:1,transform:'none'}:undefined} inert={guide? !guideOpen:undefined} aria-hidden={guide? !guideOpen:undefined}><BubbleMe className="chat-bubble chat-bubble-me">{sent}</BubbleMe></div>
     <ul className="chat-work">
      {[1,2,3].map(i=><li key={i} className="chat-row" data-tone={['memory','prepare','reach'][i-1]} ref={el=>{rowRefs.current[i]=el;}}><span className="chat-row-glyph"><AnimatedIcon name={ROW_ICONS[i]} preset={ROW_PRESET[i]} active={glyphOn[i]} size="sm"/></span>{renderParts(rows[i])}</li>)}
     </ul>
-    <div className="chat-reply" ref={el=>{rowRefs.current[4]=el;}}><span className="chat-glyph" aria-hidden="true"/><div className="chat-bubble chat-bubble-reply" ref={reply}><span className="chat-typing" aria-hidden="true"><i/><i/><i/></span><p className="reply-text">{story.reply.map((line,j)=><span key={j} className="reply-line">{line}{j<2?' ':''}</span>)}</p><span className="response-check"><AnimatedIcon name="check" preset="draw" active={checkOn} size="sm"/></span></div></div>
+    <div className="chat-reply" ref={el=>{rowRefs.current[4]=el;}}><span className="chat-glyph" aria-hidden="true"/><div className="chat-bubble chat-bubble-reply" ref={reply}><span className="chat-typing" aria-hidden="true"><i/><i/><i/></span>{live?<div className="reply-live" key={asked.current.length} tabIndex={0} role="region" aria-label="Answer" aria-live="polite" aria-busy={!answered}><GuideReply text={live.text}/></div>:<p className="reply-text">{story.reply.map((line,j)=><span key={j} className="reply-line">{line}{j<2?' ':''}</span>)}</p>}<span className="response-check"><AnimatedIcon name="check" preset="draw" active={checkOn} size="sm"/></span></div></div>
     <ul className="chat-work">
      <li className="chat-row" data-tone="kept" ref={el=>{rowRefs.current[5]=el;}}><span className="chat-row-glyph"><AnimatedIcon name="bookmark" preset={ROW_PRESET[5]} active={glyphOn[5]} size="sm"/></span>{renderParts(rows[5])}</li>
      <li className="chat-row chat-row-action" data-tone="automation" ref={el=>{rowRefs.current[6]=el;}}><span className="chat-row-glyph"><AnimatedIcon name={ROW_ICONS[6]} preset={ROW_PRESET[6]} active={glyphOn[6]} size="sm"/></span>{renderParts(rows[6])}<Button className="bud-button" onClick={acceptSuggestion} disabled={noted}>{noted&&<AnimatedIcon name="check" preset="auto" active size="sm"/>}{noted?(story.href?'On your way':'Automation saved'):story.automation}</Button></li>
@@ -1822,20 +1903,20 @@ function PromptBondImpl({moving,quiet,guide,onGuide}:{moving:boolean;active?:boo
    </div>
    <form className="living-prompt" ref={form} data-has-text={composing&&prompt.trim().length>0} onSubmit={e=>{e.preventDefault();start();}}>
     <span className="prompt-prefix" aria-hidden="true">›</span>
-    <InputControl ref={input} aria-label="Your prompt" value={prompt} maxLength={80} placeholder={beat===0?(guide?.placeholder??'Type a thought…'):beat===LAST?'Next thought…':undefined} readOnly={!composing} onChange={e=>{typed.current=e.target.value.length>0;setPrompt(e.target.value);}} onKeyDown={e=>{if(e.nativeEvent.isComposing&&e.key==='Enter')e.preventDefault();}}/>
-    <Button type={working?'button':'submit'} className="prompt-send" data-state={working?'stop':'send'} disabled={beat===1} onClick={working?stop:undefined} aria-label={working?'Stop working':beat===LAST?'Send another thought':'Start the bond'}>
+    <InputControl ref={input} aria-label={guide?'Ask about Sherine\u2019s work':'Your prompt'} value={prompt} maxLength={guide?GUIDE_LIMITS.question:80} placeholder={beat===0?(guide?.placeholder??'Type a thought…'):beat===LAST?'Next thought…':undefined} readOnly={!composing} onPointerDown={()=>{if(scripted)interrupt.current();}} onChange={e=>{typed.current=e.target.value.length>0;setPrompt(e.target.value);}} onKeyDown={e=>{if(e.nativeEvent.isComposing&&e.key==='Enter')e.preventDefault();}}/>
+    <Button type={working?'button':'submit'} className="prompt-send" data-state={working?'stop':'send'} disabled={beat===1} onClick={working?stop:undefined} aria-label={working?'Stop working':guide?'Send your question':beat===LAST?'Send another thought':'Start the bond'}>
      <span className="send-glyph"><AnimatedIcon name="arrow-right" size="sm"/></span><span className="stop-glyph"><i/></span>
     </Button>
    </form>
   </div>
   <div className="prompt-caption">
-   {story.overview&&beat>=6&&beat<LAST&&<div className="guide-sheet" role="navigation" aria-label="Quick overview">{story.overview.map(item=><a key={item.href+item.title} href={item.href}><b>{item.title}</b><span>{item.line}</span></a>)}</div>}
+   {overview&&<div className="guide-sheet" role="navigation" aria-label="Quick overview">{overview.map(item=><a key={item.href+item.title} href={item.href}><b>{item.title}</b><span>{item.line}</span></a>)}</div>}
    {suggestions.length>0&&<div className="prompt-thoughts" role="group" aria-label="Thoughts to try"><span className="thoughts-label">{beat===0?'or pick a thought':'next'}</span>{suggestions.map((s,i)=><Button key={s} className="thought" style={{'--i':i} as React.CSSProperties} data-picked={picked===s} onClick={()=>pick(s)}><i className="thought-tail" aria-hidden="true"><b/><b/></i>{s}</Button>)}</div>}
-   <TextReveal as="p" text={cue} stagger={24} duration={440} aria-live="polite" aria-atomic="true"/>
-   {beat===0?<Button className="enter-invitation" onClick={start}>Press <kbd>Enter ↵</kbd></Button>
-   :beat===LAST?<p className="again-hint">Type another thought and press <kbd>Enter ↵</kbd></p>
-   :<div className="lifecycle-progress" aria-label={`Prompt lifecycle: ${beats[beat].label}`}>{beats.slice(1,LAST).map((b,i)=><span key={b.label} data-complete={beat>i+1} data-current={beat===i+1} title={b.label}/>)}</div>}
-   {bonded&&beat<LAST&&<div className="lifecycle-steps"><Button className="lifecycle-step" onClick={back} disabled={beat<=1} aria-label="Previous lifecycle step"><span aria-hidden="true">←</span> Back</Button><Button className="lifecycle-step" onClick={next} aria-label="Next lifecycle step">Next <span aria-hidden="true">→</span></Button></div>}
+   {!overview&&<TextReveal as="p" text={cue} stagger={24} duration={440} aria-live="polite" aria-atomic="true"/>}
+   {!overview&&!(live&&working)&&(beat===0?<Button className="enter-invitation" onClick={start}>Press <kbd>Enter ↵</kbd></Button>
+   :beat===LAST?<p className="again-hint">{live?'Ask a follow-up':'Type another thought'} and press <kbd>Enter ↵</kbd></p>
+   :<div className="lifecycle-progress" aria-label={`Prompt lifecycle: ${beats[beat].label}`}>{beats.slice(1,LAST).map((b,i)=><span key={b.label} data-complete={beat>i+1} data-current={beat===i+1} title={b.label}/>)}</div>)}
+   {bonded&&beat<LAST&&!live&&<div className="lifecycle-steps"><Button className="lifecycle-step" onClick={back} disabled={beat<=1} aria-label="Previous lifecycle step"><span aria-hidden="true">←</span> Back</Button><Button className="lifecycle-step" onClick={next} aria-label="Next lifecycle step">Next <span aria-hidden="true">→</span></Button></div>}
   </div>
  </div>;
 }
@@ -2300,6 +2381,21 @@ color-scheme:dark;
 :where(.prompt-story) .chat-glyph{flex:none;width:calc(15px * var(--u));height:calc(15px * var(--u));margin-bottom:calc(5px * var(--u));border-radius:44% 56% 52% 48%/56% 46% 54% 44%;background:var(--v-pink-deep,#E09CC1);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--ink-on-body) 18%,transparent)}
 :where(.prompt-story) .chat-bubble-reply{position:relative;flex:1;min-width:calc(170px * var(--u));display:flex;flex-direction:column;gap:calc(6px * var(--u));padding:calc(7px * var(--u)) calc(12px * var(--u)) calc(8px * var(--u));border-radius:14px 14px 14px 4px;background:var(--paper-on-body)}
 :where(.prompt-story) .reply-text{margin:0;font:400 calc(12px * var(--u))/1.42 var(--font-text);min-height:2.85em}:where(.prompt-story) .reply-line{opacity:var(--la,0);transform:translateY(calc((1 - var(--la,0)) * 3px));display:inline}:where(.prompt-story) .reply-line:nth-child(2){opacity:var(--lb,0);transform:translateY(calc((1 - var(--lb,0)) * 3px))}:where(.prompt-story) .reply-line:nth-child(3){opacity:var(--lc,0);transform:translateY(calc((1 - var(--lc,0)) * 3px))}
+/* A live answer: the work rows step aside and the reply takes the room, scrolling inside its bubble if it needs to. */
+.chat-panel[data-live] .chat-work{display:none}
+.chat-panel[data-live] .chat-reply{flex:0 1 auto;min-height:0;max-width:none;margin-right:calc(26px * var(--u));align-items:stretch}
+.chat-panel[data-live] .chat-glyph{align-self:flex-end}
+.chat-panel[data-live] .chat-bubble-reply.v-bubble[data-slot]{min-height:calc(34px * var(--u));padding-right:calc(6px * var(--u))}
+.chat-panel[data-live] .chat-sent .chat-bubble{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
+.chat-panel[data-live] .chat-sent{flex:none}
+.chat-panel[data-live=waiting] .chat-typing{opacity:1}
+.reply-live{flex:1 1 auto;min-height:0;overflow-y:auto;overflow-wrap:anywhere;padding-right:calc(6px * var(--u));scrollbar-width:thin;scrollbar-color:color-mix(in srgb,var(--ink-on-body) 35%,transparent) transparent;font:400 calc(14px * var(--u))/1.5 var(--font-text);text-align:left;border-radius:6px}
+.reply-live:focus-visible{outline:2px solid var(--v-pink);outline-offset:2px}
+.reply-live p,.reply-live ul{margin:0}.reply-live p+*,.reply-live ul+*{margin-top:.5em}
+.reply-live ul{padding:0 0 0 1.1em;list-style:disc}.reply-live li+li{margin-top:.2em}
+.reply-live a{color:var(--v-pink);text-decoration:underline;text-underline-offset:3px}.reply-live a:hover{color:inherit}
+.reply-live strong{font-weight:700}
+@container prompt-bond (max-width:700px){.chat-panel[data-live]{padding-left:12px;padding-right:12px}.chat-panel[data-live] .chat-reply{margin-right:0;flex-shrink:1}.chat-panel[data-live] :is(.chat-glyph,.response-check){display:none}.reply-live{font-size:13.5px;line-height:1.45}}
 :where(.prompt-story) .chat-typing{position:absolute;left:calc(12px * var(--u));top:50%;translate:0 -50%;display:flex;gap:4px;opacity:var(--typing,0)}:where(.prompt-story) .chat-typing i{width:calc(5px * var(--u));height:calc(5px * var(--u));border-radius:50%;background:var(--ink-on-body);opacity:.5;animation:pb-typing 1.1s ease-in-out infinite}:where(.prompt-story) .chat-typing i:nth-child(2){animation-delay:.15s}:where(.prompt-story) .chat-typing i:nth-child(3){animation-delay:.3s}
 :where(.prompt-story) .response-check{position:absolute;right:calc(-26px * var(--u));bottom:calc(8px * var(--u));color:var(--ink-on-body);opacity:var(--check,0);scale:calc(.6 + .4 * var(--check,0))}:where(.prompt-story) .response-check svg.v-icon{width:calc(16px * var(--u));height:calc(16px * var(--u))}
 /* The offer: the glyph draws itself, the pill settles in, then glows for the visitor. */
@@ -2362,12 +2458,12 @@ color-scheme:dark;
  * and the membrane's measured geometry stays true. */
 :where(.prompt-story) .prompt-caption{text-align:center;height:calc(124px * var(--u));min-height:0;padding-top:calc(6px * var(--u));box-sizing:border-box;position:relative;z-index:5;display:flex;flex-direction:column;align-items:center}
 :where(.prompt-story) .prompt-caption:has(.guide-sheet){width:100%}
-:where(.prompt-story) .guide-sheet{display:grid;grid-template-columns:1fr 1fr;gap:calc(6px * var(--u)) calc(10px * var(--u));width:min(760px,94%);min-height:0;overflow-y:auto;margin:0 auto calc(8px * var(--u));text-align:left}
+:where(.prompt-story) .guide-sheet{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:calc(6px * var(--u)) calc(10px * var(--u));width:min(760px,94%);flex:none;margin:0 auto calc(8px * var(--u));text-align:left}
 :where(.prompt-story) .guide-sheet a{display:flex;flex-direction:column;gap:1px;min-width:0;padding:calc(6px * var(--u)) calc(8px * var(--u));border-radius:12px;background:var(--field-glass,#fbf4e6cc);box-shadow:inset 0 0 0 1px var(--field-edge,#24212622);color:var(--v-text);text-decoration:none}
 :where(.prompt-story) .guide-sheet a b{font:700 calc(11px * var(--u))/1.25 var(--font-text)}
 :where(.prompt-story) .guide-sheet a span{font:500 calc(10px * var(--u))/1.3 var(--font-text);color:var(--v-text-2)}
 :where(.prompt-story) .guide-sheet a:hover{box-shadow:inset 0 0 0 1px var(--v-brand)}
-@container prompt-bond (max-width:700px){:where(.prompt-story) .guide-sheet{grid-template-columns:1fr}}
+@container prompt-bond (max-width:700px){:where(.prompt-story) .guide-sheet{gap:5px}:where(.prompt-story) .guide-sheet a span{display:none}}
 :where(.prompt-story) .prompt-caption>p{margin:0 calc(18px * var(--u)) calc(10px * var(--u));font-size:calc(13px * var(--u));line-height:1.5;color:var(--v-text-2)}.prompt-story[data-beat="1"] .prompt-caption>p{animation:pb-cue-late 2.4s both}
 /* Thoughts to pick float under the field like small thought bubbles; one click sends them. */
 :where(.prompt-story) .prompt-thoughts{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:calc(8px * var(--u)) calc(10px * var(--u));margin:calc(4px * var(--u)) calc(16px * var(--u)) calc(14px * var(--u))}
